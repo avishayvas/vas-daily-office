@@ -636,6 +636,15 @@ details.fold[open] > summary{margin-bottom:10px;}
   .nudge-team{display:none !important;}
   .bar-fill{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
 }
+/* next-step buttons (בטיפול / ✓ סגירה) on every open row & card + "נסגר היום" fold */
+.ns-btns{ display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.ns-cell{ white-space:nowrap; }
+.btn.btn-done{ border-color:var(--green); color:var(--green); }
+.btn.btn-done:hover{ background:var(--green-soft); }
+.card .card-actions{ display:flex; justify-content:flex-end; margin-top:8px; }
+.closed-today{ margin-top:16px; }
+.closed-today summary{ color:var(--green); }
+@media print{ .ns-btns, .ns-cell, .card-actions{ display:none !important; } }
 </style>
 </head>
 <body>
@@ -1098,7 +1107,11 @@ function runRollover(){
     if((it.status==='todo'||it.status==='doing') && it.activeDate < today){
       const gap = daysBetween(it.activeDate, today);
       it.rolloverCount = (it.rolloverCount||0) + gap;
-      addLog(it, `הועבר אוטומטית מתאריך ${heDate(it.activeDate)} ל-${heDate(today)} — לא הושלם`, true);
+      const prev = (it.log||[])[0];
+      const openDays = it.rolloverCount;
+      const txt = `פתוח עדיין — הועבר אוטומטית להיום (${openDays} ${openDays===1?'יום':'ימים'} באיחור)`;
+      if(prev && prev.actor==='מערכת' && /^(הועבר אוטומטית|פתוח עדיין — הועבר אוטומטית)/.test(prev.text||'')){ prev.text = txt; prev.ts = nowTs(); }
+      else addLog(it, txt, true);
       it.activeDate = today;
       moved++;
       changed.push(it);
@@ -1139,7 +1152,13 @@ const ALL_ITEM_TYPES = ['task','reminder','invoice','quote','supplier_bill','pur
 function typeLabelHtml(type){ return (type==='purchase' ? ICON_CART+' ' : '') + (TYPE_LABEL[type]||type); }
 const PAYMENT_ALERT_DAYS = 7;
 
-function statusLabel(type, status){
+function statusLabel(typeOrItem, status){
+  const it = (typeOrItem && typeof typeOrItem==='object') ? typeOrItem : null;
+  const type = it ? it.type : typeOrItem;
+  // work closed in the field app → "לחיוב": Hila's job ends when the invoice is issued (payment is tracked in the bookkeeping app)
+  if(it && it.type==='invoice' && it.source==='vasapp'){
+    return ({ todo:'לחיוב', doing:'בטיפול', done:'חויב ✓', cancelled:'ללא חיוב' })[status] || status;
+  }
   const map = {
     task:     { todo:'לביצוע', doing:'בטיפול', done:'הושלם', cancelled:'בוטל' },
     reminder: { todo:'לביצוע', doing:'בטיפול', done:'בוצע',  cancelled:'בוטל' },
@@ -2316,7 +2335,7 @@ function itemsTableHtml(items, opts){
   const showAmount = opts.showAmount!==false;
   const showRollover = !!opts.showRollover;
   let html = `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
-    <th>סוג</th><th>כותרת</th><th>לקוח/ספק</th>${showAmount?'<th>סכום</th>':''}<th>סטטוס</th><th>אחראי</th><th>תאריך</th>${showRollover?'<th>עיכוב</th>':''}
+    <th>סוג</th><th>כותרת</th><th>לקוח/ספק</th>${showAmount?'<th>סכום</th>':''}<th>סטטוס</th><th>אחראי</th><th>תאריך</th>${showRollover?'<th>עיכוב</th>':''}${opts.actions?'<th>פעולה</th>':''}
   </tr></thead><tbody>`;
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
@@ -2324,10 +2343,11 @@ function itemsTableHtml(items, opts){
       <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       ${showAmount?`<td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>`:''}
-      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
       <td>${escapeHtml(it.assignee||'—')}</td>
       <td>${heDate(it.dueDate||it.doneDate||it.activeDate)}</td>
       ${showRollover?`<td>${it.rolloverCount>0?`<span class="overdue-flag">⏳ ${it.rolloverCount}</span>`:'—'}</td>`:''}
+      ${opts.actions?`<td class="ns-cell">${nextStepBtnsHtml(it)}</td>`:''}
     </tr>`;
   });
   html += `</tbody></table></div></div>`;
@@ -2354,7 +2374,7 @@ function render(){
     invoices:['חשבונות לשליחה', 'מעקב אחרי חשבונות ללקוחות עד לתשלום'],
     quotes:['הצעות מחיר', 'מעקב אחרי הצעות מחיר עד לתשובה'],
     suppliers:['חשבונות ספקים לתשלום', 'מעקב אחרי חשבוניות ספק עד לתשלום, עם התראה שבוע מראש'],
-    archive:['ארכיון', 'כל מה שהושלם או בוטל'],
+    archive:['ארכיון', 'כל מה שנסגר — מה שנסגר היום מופיע גם בתחתית הרשימה שלו עד מחר'],
     stats:['סטטיסטיקה', 'תמונת מצב כללית'],
     team:['צוות והגדרות', 'ניהול אנשי הצוות'],
     reports:['דוח הכנסות והוצאות', 'תמונת מצב פיננסית — מה התקבל, מה שולם, ומה עדיין פתוח'],
@@ -2369,10 +2389,10 @@ function render(){
   if(currentView==='today') c.innerHTML = renderTodayView();
   else if(currentView==='board') c.innerHTML = renderBoardView();
   else if(currentView==='teamtrack') c.innerHTML = renderTeamTrackView();
-  else if(currentView==='purchases') c.innerHTML = renderPurchasesView();
-  else if(currentView==='invoices') c.innerHTML = renderTableView('invoice');
-  else if(currentView==='quotes') c.innerHTML = renderTableView('quote');
-  else if(currentView==='suppliers') c.innerHTML = renderSuppliersView();
+  else if(currentView==='purchases') c.innerHTML = renderPurchasesView() + closedTodayFoldHtml(['purchase']);
+  else if(currentView==='invoices') c.innerHTML = renderTableView('invoice') + closedTodayFoldHtml(['invoice']);
+  else if(currentView==='quotes') c.innerHTML = renderTableView('quote') + closedTodayFoldHtml(['quote']);
+  else if(currentView==='suppliers') c.innerHTML = renderSuppliersView() + closedTodayFoldHtml(['supplier_bill']);
   else if(currentView==='archive') c.innerHTML = renderArchiveView();
   else if(currentView==='stats') c.innerHTML = renderStatsView();
   else if(currentView==='team') c.innerHTML = renderTeamView();
@@ -2454,7 +2474,7 @@ function todayViewData(){
   return { critical, late, rest, reminders, others, doneToday, openPurchases, upcoming, overdue, openItems };
 }
 function focusListHtml(list, mode){
-  if(mode==='table') return itemsTableHtml(list, { showRollover:true });
+  if(mode==='table') return itemsTableHtml(list, { showRollover:true, actions:true });
   return `<div class="focus-list">${list.map(compactCardHtml).join('')}</div>`;
 }
 function renderTodayView(){
@@ -2534,6 +2554,26 @@ function renderTodayView(){
   html += nudgeTeamStripHtml(); // manager/office only: quick "nudge everything open" per team member
   return html;
 }
+/* "next step" buttons for any open item in lists/tables/cards: [בטיפול] (when still todo) + [✓ <done label>] */
+function nextStepBtnsHtml(it){
+  if(!isOpenStatus(it) || !visibleItemsForRole([it]).length) return '';
+  const doneLbl = String(statusLabel(it,'done')).replace(/\s*✓$/,'');
+  return `<span class="ns-btns" onclick="event.stopPropagation()">
+    ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
+    <button type="button" class="btn btn-sm btn-done" data-act="done" onclick="quickStatus(event,'${it.id}','done')">✓ ${escapeHtml(doneLbl)}</button>
+  </span>`;
+}
+/* "נסגר היום" — what was closed today stays visible at the bottom of its list; from tomorrow it lives only in the archive */
+function closedTodayFoldHtml(types){
+  const today = todayStr();
+  const list = visibleItemsForRole(state.items).filter(i=>types.includes(i.type) && (i.status==='done'||i.status==='cancelled') && i.doneDate===today)
+    .sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  if(!list.length) return '';
+  return `<details class="fold closed-today" id="closedTodayFold" open>
+    <summary>✓ נסגר היום (${list.length}) <span class="muted" style="font-weight:400">— מחר יעבור לארכיון</span></summary>
+    <div class="done-list">${list.map(doneRowHtml).join('')}</div>
+  </details>`;
+}
 /* quick "✓ בוצע" / "בטיפול" on compact cards — the regular setStatus() path (log + Firestore + vas-app sync) */
 function quickStatus(ev, id, status){
   if(ev && ev.stopPropagation) ev.stopPropagation();
@@ -2542,7 +2582,7 @@ function quickStatus(ev, id, status){
   const wasOpen = overlayShown();
   setStatus(id, status);
   if(!wasOpen && !document.getElementById('billCloseModal')) closeModal();
-  showToast(status==='done' ? 'סומן כבוצע ✓' : 'סומן כבטיפול');
+  showToast(status==='done' ? `סומן: ${statusLabel(it,'done')}` : 'סומן כבטיפול');
   return true;
 }
 
@@ -3530,7 +3570,7 @@ function attentionSetStatus(id, status, ctx){
   currentDetailItemId = null;
   const html = ctx==='brief' ? briefingHtml() : attentionModalHtml();
   if(html) showModal(html); else closeModal();
-  showToast(status==='done' ? 'סומן כבוצע ✓' : 'סומן כבטיפול');
+  showToast(status==='done' ? `סומן: ${statusLabel(it,'done')}` : 'סומן כבטיפול');
   return true;
 }
 /* every 2 hours while the app is open: open critical items come back (tests pass an injected clock) */
@@ -3661,7 +3701,7 @@ function doneTimeText(it){
 function doneRowHtml(it){
   const t = doneTimeText(it);
   return `<div class="done-row" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
-    <span style="color:var(--green)">✓</span><span class="dr-title">${escapeHtml(it.title)}</span>
+    <span style="color:var(--green)">${it.status==='cancelled'?'✕':'✓'}</span><span class="dr-title">${escapeHtml(it.title)}</span>${FINANCIAL_TYPES.includes(it.type)?` <span class="badge b-plain">${escapeHtml(statusLabel(it,it.status))}</span>`:''}
     <span class="dr-meta">${escapeHtml(it.completedBy||'—')}${t?' · '+escapeHtml(t):''}</span>
   </div>`;
 }
@@ -3684,7 +3724,7 @@ function renderBoardView(){
     <span style="margin-inline-start:auto">${viewToggleHtml('board')}</span>
   </div>`;
   if(getViewMode('board')==='table'){
-    html += itemsTableHtml(items, { showRollover:true });
+    html += itemsTableHtml(items, { showRollover:true, actions:true });
   } else {
     html += `<div class="board">
       ${boardColumn('לביצוע', todo, 'var(--text-dim)')}
@@ -3734,6 +3774,7 @@ function cardHtml(it){
     ${it.desc?`<div class="muted" style="font-size:12px">${escapeHtml(truncate(it.desc,70))}</div>`:''}
     <div class="card-meta">${meta.join('')}</div>
     ${chips.length?`<div class="card-meta">${chips.slice(0, CARD_CHIPS_MAX).join('')}</div>`:''}
+    ${open?`<div class="card-actions">${nextStepBtnsHtml(it)}</div>`:''}
   </div>`;
 }
 /* compact card for the focus (today) lists: title, ≤3 chips, two quick buttons */
@@ -3755,7 +3796,7 @@ function compactCardHtml(it){
       ${chips.length?`<div class="card-meta">${chips.slice(0, CARD_CHIPS_MAX).join('')}</div>`:''}
     </div>
     ${open?`<div class="cc-actions">
-      <button type="button" class="btn btn-sm" data-act="done" onclick="quickStatus(event,'${it.id}','done')">✓ בוצע</button>
+      <button type="button" class="btn btn-sm" data-act="done" onclick="quickStatus(event,'${it.id}','done')">✓ ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
       ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
     </div>`:''}
   </div>`;
@@ -3839,7 +3880,7 @@ function trackListRowsHtml(list){
       <td>${heDate(it.createdDate)}</td>
       <td>${it.rolloverCount>0?`${it.rolloverCount} ימים`:'—'}</td>
       <td>${it.dueDate?heDate(it.dueDate)+(isLateByDue(it)?' <span style="color:var(--red)">· באיחור</span>':''):'—'}</td>
-      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type, it.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it, it.status)}</span></td>
       <td>${closed?`${escapeHtml(it.completedBy||'—')} · ${heDate(it.doneDate)}${t?' '+escapeHtml(t):''}`:'—'}</td>
     </tr>`;
   }).join('');
@@ -3946,17 +3987,18 @@ function tableViewItems(type){
 }
 function invoiceRowsTableHtml(items){
   let html = `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
-    <th>כותרת</th><th>לקוח</th><th>סכום</th><th>סטטוס</th><th>אחראי</th><th>תאריך יעד</th><th>ימי עיכוב</th>
+    <th>כותרת</th><th>לקוח</th><th>סכום</th><th>סטטוס</th><th>אחראי</th><th>תאריך יעד</th><th>ימי עיכוב</th><th>פעולה</th>
   </tr></thead><tbody>`;
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
       <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       <td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>
-      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
       <td>${escapeHtml(it.assignee||'—')}</td>
       <td>${heDate(it.dueDate)}</td>
       <td>${it.rolloverCount>0?`<span class="overdue-flag">⏳ ${it.rolloverCount}</span>`:'—'}</td>
+      <td class="ns-cell">${nextStepBtnsHtml(it)}</td>
     </tr>`;
   });
   return html + `</tbody></table></div></div>`;
@@ -4023,7 +4065,7 @@ function renderSuppliersView(){
     return html;
   }
   html += `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
-    <th>ספק</th><th>תיאור</th><th>סכום</th><th>תנאי תשלום</th><th>אמצעי תשלום</th><th>תאריך לתשלום</th><th>נותר</th><th>סטטוס</th><th>אחראי</th><th>קובץ</th>
+    <th>ספק</th><th>תיאור</th><th>סכום</th><th>תנאי תשלום</th><th>אמצעי תשלום</th><th>תאריך לתשלום</th><th>נותר</th><th>סטטוס</th><th>אחראי</th><th>קובץ</th><th>פעולה</th>
   </tr></thead><tbody>`;
   items.forEach(it=>{
     html += `<tr class="rowlink" onclick="openDetail('${it.id}')">
@@ -4034,9 +4076,10 @@ function renderSuppliersView(){
       <td>${PAY_METHOD_LABEL[it.paymentMethod||'']}</td>
       <td>${heDate(it.dueDate)}</td>
       <td>${countdownHtml(it.dueDate)}</td>
-      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
       <td>${escapeHtml(it.assignee||'—')}</td>
       <td>${hasAttachment(it)?'📎':'—'}</td>
+      <td class="ns-cell">${nextStepBtnsHtml(it)}</td>
     </tr>`;
   });
   html += `</tbody></table></div></div>`;
@@ -4397,7 +4440,7 @@ function openSupplierItemsModal(name, type){
       ${list.map(it=>`<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
         <td>${isPr ? poTagHtml(it) : (it.amount?'₪'+Number(it.amount).toLocaleString():'—')}</td>
         <td>${escapeHtml(it.title)}</td>
-        <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span></td>
+        <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
         <td>${heDate(it.dueDate)}</td>
       </tr>`).join('')}
       </tbody></table></div></div>` : `<div class="muted">אין פריטים פתוחים לספק הזה.</div>`}
@@ -5585,7 +5628,7 @@ function renderArchiveView(){
       <td><span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span></td>
       <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
-      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
       <td>${escapeHtml(it.completedBy||it.assignee||'—')}</td>
       <td>${heDate(it.doneDate)}</td>
       <td>${heDate(it.createdDate)}</td>
@@ -5602,7 +5645,7 @@ function exportCsv(){
   const csvCell = v => String(v==null?'':v).replace(/[\t\r\n]+/g,' ');
   const rows = [['סוג','כותרת','לקוח/ספק','אתר/פרויקט','סכום','תנאי תשלום','אמצעי תשלום','סטטוס','אחראי','ביקש/ה','בוצע ע"י','תאריך יעד','תאריך סגירה','נוצר בתאריך','ימי עיכוב','קובץ מצורף','מס׳ הזמנת רכש'].join('\t')];
   items.forEach(it=>{
-    rows.push([TYPE_LABEL[it.type]||it.type, it.title, it.client||'', it.site||'', it.amount||'', it.terms||'', PAY_METHOD_LABEL[it.paymentMethod||'']||'', statusLabel(it.type,it.status), it.assignee||'', it.requestedBy||'', it.completedBy||'', it.dueDate||'', it.doneDate||'', it.createdDate||'', it.rolloverCount||0, it.fileName||'', it.poNumber||''].map(csvCell).join('\t'));
+    rows.push([TYPE_LABEL[it.type]||it.type, it.title, it.client||'', it.site||'', it.amount||'', it.terms||'', PAY_METHOD_LABEL[it.paymentMethod||'']||'', statusLabel(it,it.status), it.assignee||'', it.requestedBy||'', it.completedBy||'', it.dueDate||'', it.doneDate||'', it.createdDate||'', it.rolloverCount||0, it.fileName||'', it.poNumber||''].map(csvCell).join('\t'));
   });
   const csv = rows.join('\n');
   showModal(`
@@ -6382,7 +6425,7 @@ function detailHtml(it){
       : `<h2>${typeLabelHtml(it.type)} · פרטים מלאים</h2>`}<button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="detail-meta">
       <span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span>
-      <span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it.type,it.status)}</span>
+      <span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span>
       ${priorityChipHtml(it)}
       ${it.rolloverCount>0?`<span class="overdue-flag">⏳ נדחה ${it.rolloverCount} ימים${it.createdDate?` — מקור: ${heDate(it.createdDate)}`:''}</span>`:''}
       ${isLateByDue(it)?`<span class="badge b-late">באיחור ${daysLateText(it)} מתאריך היעד</span>`:''}
@@ -6439,7 +6482,7 @@ function detailHtml(it){
 
     <b style="font-size:12.5px">סטטוס טיפול</b>
     <div class="status-btns" style="margin-top:6px">
-      ${statusOptions.map(s=>`<button class="status-btn ${it.status===s?'active':''}" onclick="setStatus('${it.id}','${s}')">${statusLabel(it.type,s)}</button>`).join('')}
+      ${statusOptions.map(s=>`<button class="status-btn ${it.status===s?'active':''}" onclick="setStatus('${it.id}','${s}')">${statusLabel(it,s)}</button>`).join('')}
     </div>
     ${it.status==='done'||it.status==='cancelled' ? `<div class="hint">בוצע/נסגר ע״י <b style="color:var(--text)">${escapeHtml(it.completedBy||'—')}</b> בתאריך ${heDate(it.doneDate)}</div>` : ''}
 
@@ -6585,9 +6628,9 @@ function setStatus(id, status){
     addLog(it, `${status==='done'?'הושלם':'בוטל'} ע״י ${state.currentUser}`);
   } else if(wasOpen===false){
     it.doneDate=''; it.completedBy=''; it.doneAt=null;
-    addLog(it, `הוחזר לסטטוס ${statusLabel(it.type,status)} ע״י ${state.currentUser}`);
+    addLog(it, `הוחזר לסטטוס ${statusLabel(it,status)} ע״י ${state.currentUser}`);
   } else {
-    addLog(it, `סטטוס שונה ל-${statusLabel(it.type,status)} ע״י ${state.currentUser}`);
+    addLog(it, `סטטוס שונה ל-${statusLabel(it,status)} ע״י ${state.currentUser}`);
   }
   showModal(detailHtml(it));
   render();
@@ -6785,7 +6828,7 @@ const PCOL = {
   terms:     { h:'תנאי תשלום', v:it=>escapeHtml(it.terms||'—') },
   method:    { h:'אמצעי תשלום', v:it=>escapeHtml(PAY_METHOD_LABEL[it.paymentMethod||'']||'—') },
   assignee:  { h:'אחראי', v:it=>escapeHtml(it.assignee||'—') },
-  status:    { h:'סטטוס', v:it=>escapeHtml(statusLabel(it.type, it.status)) },
+  status:    { h:'סטטוס', v:it=>escapeHtml(statusLabel(it, it.status)) },
   due:       { h:'תאריך יעד', cls:'nowrap', v:it=>heDate(it.dueDate) },
   countdown: { h:'נותר', v:it=>countdownHtml(it.dueDate) },
   time:      { h:'שעה', cls:'nowrap', v:it=>escapeHtml(it.time||'—') },
@@ -6971,7 +7014,7 @@ function buildItemPrintHtml(it){
   if(it.site || it.type==='purchase') add('עבור פרויקט / אתר', E(it.site||'—'));
   add(it.type==='purchase'?'אחראי/ת':'אחראי', E(it.assignee||'לא משויך'));
   add(it.type==='purchase'?'דחיפות':'עדיפות', it.priority==='critical' ? '<b class="urgent">קריטי</b>' : it.priority==='urgent' ? '<b class="urgent">דחוף</b>' : 'רגילה');
-  add('סטטוס', E(statusLabel(it.type, it.status)));
+  add('סטטוס', E(statusLabel(it, it.status)));
   add('נוצר בתאריך', heDate(it.createdDate));
   add(it.type==='purchase'?'ביקש/ה':'נוצר ע״י', E(printItemCreator(it)||'—'));
   const dueLabel = it.type==='supplier_bill' ? 'תאריך לתשלום' : it.type==='purchase' ? 'נדרש עד' : 'תאריך יעד';
@@ -6992,7 +7035,7 @@ function buildItemPrintHtml(it){
   if(hasAttachment(it)) add('קובץ מצורף', E(it.fileName||'קובץ מצורף'));
 
   const log = it.log || [];
-  const body = printHeaderHtml({ title: it.title, sub: `${TYPE_LABEL[it.type]||it.type} · ${statusLabel(it.type, it.status)}`, filters: [], count: null })
+  const body = printHeaderHtml({ title: it.title, sub: `${TYPE_LABEL[it.type]||it.type} · ${statusLabel(it, it.status)}`, filters: [], count: null })
     + `<h2 class="ps">פרטי הפריט</h2>`
     + `<table class="kv"><tbody>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`
     + (prLines.length ? `<h2 class="ps">שורות ההזמנה (${prLines.length})</h2><table class="pt po-int-lines"><thead><tr><th>#</th><th>מק״ט</th><th>תיאור</th><th>כמות</th><th>יחידה</th><th>מחיר ליח׳</th></tr></thead><tbody>${
