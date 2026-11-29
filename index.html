@@ -639,7 +639,7 @@ details.fold[open] > summary{margin-bottom:10px;}
 /* next-step buttons (בטיפול / ✓ סגירה) on every open row & card + "נסגר היום" fold */
 .ns-btns{ display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
 .ns-cell{ white-space:nowrap; }
-.btn.btn-done{ border-color:var(--green); color:var(--green); }
+.btn.btn-done{ border-color:var(--line); color:var(--text); }
 .btn.btn-done:hover{ background:var(--green-soft); }
 .card .card-actions{ display:flex; justify-content:flex-end; margin-top:8px; }
 .closed-today{ margin-top:16px; }
@@ -2933,7 +2933,7 @@ function nextStepBtnsHtml(it){
   const doneLbl = String(statusLabel(it,'done')).replace(/\s*✓$/,'');
   return `<span class="ns-btns" onclick="event.stopPropagation()">
     ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
-    <button type="button" class="btn btn-sm btn-done" data-act="done" onclick="quickStatus(event,'${it.id}','done')">✓ ${escapeHtml(doneLbl)}</button>
+    <button type="button" class="btn btn-sm btn-done" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(doneLbl)}</button>
   </span>`;
 }
 /* "נסגר היום" — what was closed today stays visible at the bottom of its list; from tomorrow it lives only in the archive */
@@ -4170,7 +4170,7 @@ function compactCardHtml(it){
       ${chips.length?`<div class="card-meta">${chips.slice(0, CARD_CHIPS_MAX).join('')}</div>`:''}
     </div>
     ${open?`<div class="cc-actions">
-      <button type="button" class="btn btn-sm" data-act="done" onclick="quickStatus(event,'${it.id}','done')">✓ ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
+      <button type="button" class="btn btn-sm" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
       ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
     </div>`:''}
   </div>`;
