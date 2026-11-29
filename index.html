@@ -732,6 +732,13 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .wl-num{text-align:left; white-space:nowrap; padding-inline-start:12px;}
 .wl-foot{margin-top:12px; font-size:12px;}
 .wl-miss{color:var(--red);}
+.wl-review{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft);}
+.wl-status{font-size:12px; font-weight:600; padding:3px 10px; border-radius:20px; background:var(--panel2); color:var(--text-dim);}
+.wl-status.wl-approved{background:var(--green-soft); color:var(--green);}
+.wl-status.wl-rejected{background:var(--red-soft); color:var(--red);}
+.wl-actions{display:flex; gap:6px; flex-wrap:wrap; margin-inline-start:auto;}
+.btn.wl-ok{background:var(--accent); border-color:var(--accent); color:#fff;}
+.wl-note{flex:1 0 100%; font-size:12.5px; color:var(--red);}
 </style>
 </head>
 <body>
@@ -2500,8 +2507,11 @@ function render(){
 
 /* ============================= יומני עבודה (מאפליקציית השטח) =============================
    קריאה בלבד: האזנה חיה לאוסף worklogs של אפליקציית השטח (אותו חיבור __vasapp שכבר קיים).
-   כל יומן שעובד שומר באפליקציה מופיע כאן מיד, לפי יום עבודה. המרכז לא כותב לאוסף הזה. */
+   כל יומן שעובד שומר באפליקציה מופיע כאן מיד, לפי יום עבודה.
+   הכתיבה היחידה מכאן: שדה review על היומן (מאושר / לא מאושר, מי ומתי). עריכת היומן באפליקציה
+   שומרת אותו מחדש בלי השדה, כך שיומן שתוקן אחרי החלטה חוזר ל"ממתין לבדיקה". */
 let wlogs = [], wlogUnsub = null, wlogErr = '', wlogLoaded = false, wlogDay = '';
+let wlogFilter = 'all', wlogAllPending = false;
 function startWlogSync(){
   if(wlogUnsub || !window.__vasapp || !vasAppReadyUser) return;
   if(!isOfficeRole()) return;
@@ -2525,7 +2535,10 @@ function stopWlogSync(){
 }
 function updateWlogBadge(){
   const el = document.getElementById('nb-worklogs');
-  if(el) el.textContent = wlogs.filter(l=>l.date===todayStr()).length;
+  if(!el) return;
+  const from = wlogShiftDay(todayStr(), -6);
+  const n = wlogs.filter(l=>l.date>=from && wlogStatus(l)==='pending').length;
+  el.textContent = n; el.classList.toggle('warn', n>0);
 }
 function wlogShiftDay(day, off){
   const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + off);
@@ -2537,7 +2550,7 @@ function wlogDayLabel(day){
 function wlogSetDay(day){
   if(!day) return;
   if(day > todayStr()) day = todayStr();
-  wlogDay = day; render();
+  wlogDay = day; wlogAllPending = false; render();
 }
 function wlogSiteName(l){
   if(l.site && l.site.name) return l.site.name;
@@ -2548,6 +2561,153 @@ function wlogNum(n){ return n==null ? '----' : String(n).padStart(4,'0'); }
 function wlogHours(l){
   const t = (l.crew||[]).reduce((s,c)=>s + (parseFloat(c.hours)||0), 0);
   return Math.round(t*100)/100;
+}
+function wlogStatus(l){ const s = l.review && l.review.status; return s==='approved' || s==='rejected' ? s : 'pending'; }
+function wlogFmtDate(d){ if(!d) return ''; const [y,m,day] = d.split('-'); return `${day}/${m}/${y}`; }
+async function wlogSetReview(id, status){
+  const l = wlogs.find(x=>x.id===id); if(!l || !isOfficeRole() || !window.__vasapp) return;
+  let note = '';
+  if(status==='rejected'){
+    note = window.prompt('למה היומן לא מאושר? (יופיע על היומן)', '');
+    if(note===null) return;
+    note = note.trim();
+  }
+  const review = status ? { status, by: state.currentUser||'', at: new Date().toISOString(), note } : null;
+  try{
+    const { db, doc, updateDoc } = window.__vasapp;
+    await updateDoc(doc(db, 'worklogs', id), { review });
+    showToast(status==='approved' ? 'היומן אושר ✓' : status==='rejected' ? 'היומן סומן כלא מאושר' : 'ההחלטה בוטלה');
+  }catch(err){
+    console.error('worklog review failed', err);
+    showToast(err && err.code==='permission-denied' ? '❌ למשתמש המחובר לאפליקציית השטח אין הרשאה לאשר יומנים' : 'שגיאה בשמירת ההחלטה');
+  }
+}
+function wlogReviewHtml(l){
+  const st = wlogStatus(l), r = l.review || {};
+  const when = r.at ? new Date(r.at).toLocaleDateString('he-IL', { day:'numeric', month:'numeric' }) : '';
+  const who = st==='pending' ? '' : ` · ${escapeHtml(r.by||'')}${when?' · '+when:''}`;
+  const label = st==='approved' ? 'מאושר' : st==='rejected' ? 'לא מאושר' : 'ממתין לבדיקה';
+  return `<div class="wl-review">
+    <span class="wl-status wl-${st}">${label}</span><span class="muted">${who}</span>
+    <span class="wl-actions">
+      ${st!=='approved'?`<button class="btn btn-sm wl-ok" onclick="wlogSetReview('${l.id}','approved')">מאושר</button>`:''}
+      ${st!=='rejected'?`<button class="btn btn-sm" onclick="wlogSetReview('${l.id}','rejected')">לא מאושר</button>`:''}
+      ${st!=='pending'?`<button class="btn btn-sm btn-ghost" onclick="wlogSetReview('${l.id}','')">ביטול החלטה</button>`:''}
+      <button class="btn btn-sm" onclick="printWlogHub('${l.id}')">הדפסה</button>
+    </span>
+    ${st==='rejected' && r.note ? `<div class="wl-note">סיבה: ${escapeHtml(r.note)}</div>` : ''}
+  </div>`;
+}
+/* תמונות וחתימות שמורות באפליקציית השטח באוסף vas (מסמך אחד, או מפוצל ל-chunks) — אותה קריאה כמו שם */
+const wlogMediaCache = {};
+async function wlogLoadMedia(id){
+  if(wlogMediaCache[id]) return wlogMediaCache[id];
+  try{
+    const { db, doc, getDoc } = window.__vasapp;
+    const snap = await getDoc(doc(db, 'vas', id));
+    if(!snap.exists()) return null;
+    const d = snap.data();
+    if(d.data){ wlogMediaCache[id] = d.data; return d.data; }
+    if(d.chunks){
+      let full = '';
+      for(let i=0;i<d.chunks;i++){
+        const c = await getDoc(doc(db, 'vas', id + '_c' + i));
+        if(!c.exists()) return null;
+        full += c.data().data;
+      }
+      wlogMediaCache[id] = full; return full;
+    }
+  }catch(e){ console.error(e); }
+  return null;
+}
+/* הדפסה / PDF — אותו מסמך בדיוק כמו printWlog באפליקציית השטח (אותו מבנה ואותו עיצוב) */
+async function printWlogHub(id){
+  const l = wlogs.find(x=>x.id===id); if(!l) return;
+  const w = window.open('', '_blank');
+  if(!w){ showToast('הדפדפן חסם חלון — אשרו חלונות קופצים'); return; }
+  w.document.write('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><title>מכין מסמך…</title></head><body style="font-family:Arial,sans-serif;padding:30px">מכין מסמך…</body></html>');
+  let signImg = '';
+  if(l.signId){ const d = await wlogLoadMedia(l.signId); if(d) signImg = d; }
+  const shots = [];
+  for(const m of (l.media||[])){
+    if(m.kind==='video') continue;
+    const d = await wlogLoadMedia(m.id); if(d) shots.push(d);
+  }
+  const esc = escapeHtml;
+  const photosHtml = shots.length
+    ? `<div class="cap" style="margin-top:12px">תיעוד מהשטח</div>
+       <div class="shots">${shots.map(src=>`<img src="${src}" alt="תיעוד מהשטח">`).join('')}</div>`
+    : '';
+  const siteExtra = [l.site&&l.site.address, l.site&&l.site.client, l.site&&l.site.phone, l.site&&l.site.notes].filter(Boolean).join(' · ');
+  const now = new Date();
+  const nowTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8">
+    <title>יומן עבודה ${wlogNum(l.number)} — ${esc(wlogSiteName(l))}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+      body{font-family:'Heebo',Arial,sans-serif;margin:0 auto;padding:26px;color:#1B1F2A;max-width:760px}
+      .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #C9962E;padding-bottom:12px;margin-bottom:6px}
+      .brand{font-weight:900;font-size:24px;color:#C9962E}
+      .brand span{color:#1B1F2A;font-weight:300;font-size:15px;letter-spacing:3px}
+      h1{font-size:23px;margin:10px 0 2px}
+      .num{font:700 22px ui-monospace,monospace;color:#D64545;letter-spacing:1px}
+      table{width:100%;border-collapse:collapse;margin:10px 0}
+      th,td{border:1px solid #1B1F2A;padding:7px 9px;font-size:14px;vertical-align:top}
+      th{background:#E6ECFB;font-size:13px}
+      td.k{background:#F5F3ED;font-weight:800;width:110px}
+      .cap{background:#E6ECFB;border:1px solid #1B1F2A;border-bottom:0;padding:6px;text-align:center;font-weight:800;font-size:14px}
+      .notes{display:flex;gap:10px;margin-top:10px}
+      .notes>div{flex:1;border:1px solid #1B1F2A;min-height:78px}
+      .notes .t{background:#E6ECFB;border-bottom:1px solid #1B1F2A;padding:5px;font-weight:800;font-size:13px;text-align:center}
+      .notes .b{padding:8px;font-size:14px;white-space:pre-wrap}
+      .sigs{display:flex;gap:10px;margin-top:10px}
+      .sigs>div{flex:1;border:1px solid #1B1F2A;text-align:center}
+      .sigs .t{background:#E6ECFB;border-bottom:1px solid #1B1F2A;padding:5px;font-weight:800;font-size:13px}
+      .sigs .b{height:104px;display:flex;align-items:center;justify-content:center}
+      .sigs img{max-width:94%;max-height:96px}
+      .shots{display:flex;flex-wrap:wrap;gap:8px;border:1px solid #1B1F2A;border-top:0;padding:8px}
+      .shots img{width:calc(33.333% - 6px);border:1px solid #DDD;border-radius:4px;object-fit:cover;aspect-ratio:4/3}
+      .np{margin:20px 0;text-align:center}
+      .np button{background:#1B1F2A;color:#fff;border:0;border-radius:10px;padding:12px 26px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+      .ft{margin-top:22px;text-align:center;font-size:11px;color:#888;border-top:1px solid #EEE;padding-top:10px}
+      @media print{.np{display:none} body{padding:0}}
+    </style></head><body>
+    <div class="hd">
+      <div><h1>יומן עבודה מס' <span class="num">${wlogNum(l.number)}</span></h1>
+      <div style="font-size:13px;color:#666">ש.ו טכנולוגיות ביטחון בע"מ</div></div>
+      <div style="text-align:left"><div class="brand">VAS <span>SECURITY</span></div>
+      <div style="font-size:10px;color:#888;letter-spacing:2px;text-align:center">TECHNOLOGY LTD</div></div>
+    </div>
+    <table>
+      <tr><td class="k">תאריך</td><td>${wlogFmtDate(l.date)}</td><td class="k">פרויקט / אתר</td><td>${esc(wlogSiteName(l))}${l.site&&l.site.kind==='casual'?' (מזדמן)':''}</td></tr>
+      ${siteExtra?`<tr><td class="k">פרטי האתר</td><td colspan="3">${esc(siteExtra)}</td></tr>`:''}
+      <tr><td class="k">מילא היומן</td><td colspan="3">${esc(l.createdByName||'')}</td></tr>
+    </table>
+    <div class="cap">תאור העבודה שבוצעה</div>
+    <table style="margin-top:0">
+      <tr><th style="width:38px">מס'</th><th>תיאור</th><th style="width:80px">כמות</th><th style="width:74px">יחידה</th></tr>
+      ${(l.work||[]).map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.desc)}</td><td style="text-align:center">${esc(String(x.qty))}</td><td style="text-align:center">${esc(x.unit)}</td></tr>`).join('')}
+    </table>
+    <div class="cap">עובדים ושעות</div>
+    <table style="margin-top:0">
+      <tr><th style="width:38px">מס'</th><th>שם העובד</th><th style="width:74px">משעה</th><th style="width:74px">עד שעה</th><th style="width:74px">סה"כ</th><th>הערות</th></tr>
+      ${(l.crew||[]).map((c,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(c.name)}</td><td style="text-align:center">${esc(c.from)}</td><td style="text-align:center">${esc(c.to)}</td><td style="text-align:center">${esc(String(c.hours))}</td><td>${esc(c.note||'')}</td></tr>`).join('')}
+      <tr><th colspan="4">סה"כ שעות</th><th>${esc(String(l.totalHours||0))}</th><th></th></tr>
+    </table>
+    <div class="notes">
+      <div><div class="t">הערות / הוראות המזמין / המפקח</div><div class="b">${esc(l.clientNotes||'')}</div></div>
+      <div><div class="t">הערות נציג החברה</div><div class="b">${esc(l.companyNotes||'')}</div></div>
+    </div>
+    <div class="sigs">
+      <div><div class="t">חתימת המזמין / המפקח${l.signName?' — '+esc(l.signName):''}</div><div class="b">${signImg?`<img src="${signImg}" alt="חתימה">`:''}</div></div>
+      <div><div class="t">נציג החברה — ${esc(l.createdByName||'')}</div><div class="b"></div></div>
+    </div>
+    ${photosHtml}
+    <div class="np"><button onclick="window.print()">🖨️ הדפסה / שמירה כ-PDF</button></div>
+    <div class="ft">VAS Security Technology LTD · הופק ${wlogFmtDate(todayStr())} ${nowTime}</div>
+    </body></html>`);
+  w.document.close();
 }
 function wlogCardHtml(l){
   const work = (l.work||[]).map(w=>`<tr><td>${escapeHtml(w.desc)}</td><td class="wl-num">${escapeHtml(String(w.qty==null?'':w.qty))} ${escapeHtml(w.unit||'')}</td></tr>`).join('');
@@ -2568,7 +2728,8 @@ function wlogCardHtml(l){
     <table class="wl-table">${crew}</table>
     ${l.clientNotes?`<div class="wl-sec">הערות המזמין</div><div>${escapeHtml(l.clientNotes)}</div>`:''}
     ${l.companyNotes?`<div class="wl-sec">הערות החברה</div><div>${escapeHtml(l.companyNotes)}</div>`:''}
-    <div class="wl-foot muted">${marks.join(' · ')}</div>
+    <div class="wl-foot muted">${wlogAllPending?escapeHtml(wlogFmtDate(l.date))+' · ':''}${marks.join(' · ')}</div>
+    ${wlogReviewHtml(l)}
   </div>`;
 }
 function renderWorklogsView(){
@@ -2590,7 +2751,12 @@ function renderWorklogsView(){
     const wd = new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'});
     return `<div class="chip ${d===wlogDay?'active':''} ${n?'':'wl-empty'}" onclick="wlogSetDay('${d}')">${wd} ${d.slice(8)}.${d.slice(5,7)} · ${n}</div>`;
   }).join('');
-  const list = wlogs.filter(l=>l.date===wlogDay).sort((a,b)=>(a.number||0)-(b.number||0));
+  const dayAll = wlogs.filter(l=>l.date===wlogDay);
+  const pendAll = wlogs.filter(l=>wlogStatus(l)==='pending');
+  const list = (wlogAllPending ? pendAll.slice().sort((a,b)=>b.date.localeCompare(a.date)) : dayAll.filter(l=>wlogFilter==='all' || wlogStatus(l)===wlogFilter))
+    .sort((a,b)=>wlogAllPending ? 0 : (a.number||0)-(b.number||0));
+  const cnt = st=>dayAll.filter(l=>wlogStatus(l)===st).length;
+  const fchip = (k,label)=>`<div class="chip ${!wlogAllPending&&wlogFilter===k?'active':''}" onclick="wlogAllPending=false;wlogFilter='${k}';render()">${label}</div>`;
   const people = new Set(); list.forEach(l=>(l.crew||[]).forEach(c=>people.add(c.name)));
   const hours = Math.round(list.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
   let html = `<div class="wl-bar">
@@ -2600,8 +2766,12 @@ function renderWorklogsView(){
       ${wlogDay!==today?`<button class="btn btn-sm" onclick="wlogSetDay('${today}')">היום</button>`:''}
     </div>
     <div class="filterbar">${dayChips}</div>
-    <div class="wl-summary"><b>${escapeHtml(wlogDayLabel(wlogDay))}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
-  if(!list.length) html += `<div class="empty"><div class="big">📭</div>לא מולא יומן עבודה ליום הזה.</div>`;
+    <div class="filterbar">
+      ${fchip('all','כל היום · '+dayAll.length)}${fchip('pending','ממתינים · '+cnt('pending'))}${fchip('approved','מאושרים · '+cnt('approved'))}${fchip('rejected','לא מאושרים · '+cnt('rejected'))}
+      <div class="chip ${wlogAllPending?'active':''}" style="margin-inline-start:auto" onclick="wlogAllPending=!wlogAllPending;render()">כל הממתינים מכל הימים · ${pendAll.length}</div>
+    </div>
+    <div class="wl-summary"><b>${wlogAllPending?'כל היומנים שממתינים לבדיקה':escapeHtml(wlogDayLabel(wlogDay))}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
+  if(!list.length) html += `<div class="empty"><div class="big">📭</div>${wlogAllPending?'אין יומנים שממתינים לבדיקה.':dayAll.length?'אין יומנים בסינון הזה.':'לא מולא יומן עבודה ליום הזה.'}</div>`;
   else html += `<div class="wl-grid">${list.map(wlogCardHtml).join('')}</div>`;
   return html;
 }
