@@ -15,7 +15,7 @@
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600&family=Rubik:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#12161d;
@@ -645,6 +645,93 @@ details.fold[open] > summary{margin-bottom:10px;}
 .closed-today{ margin-top:16px; }
 .closed-today summary{ color:var(--green); }
 @media print{ .ns-btns, .ns-cell, .card-actions{ display:none !important; } }
+
+/* ===== VAS — מראה רגוע (צבע מוביל אחד, אדום רק לאיחור וקריטי) ===== */
+
+:root[data-theme="light"]{
+  --bg:#f7f8fa; --panel:#ffffff; --panel2:#f2f4f7; --line:#e3e7ed; --line-soft:#edf0f4;
+  --text:#1f2937; --text-dim:#5b6676; --text-faint:#8a94a3;
+  --accent:#2f5fa8; --accent-soft:#e8eff9;
+  --blue:#5b7fb5; --blue-soft:#eef2f8;
+  --purple:#74789c; --purple-soft:#f0f0f6;
+  --teal:#4d8f8b; --teal-soft:#e9f3f2;
+  --green:#3f8f63; --green-soft:#e8f4ed;
+  --red:#c2413b; --red-soft:#fbeceb;
+  --amber:#a8771f; --amber-soft:#f8f0dc;
+  --pink:#5b6676; --pink-soft:#f2f4f7;
+  --font:'Heebo','Rubik',system-ui,sans-serif;
+  --mono:'Heebo','Rubik',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: light){
+:root:not([data-theme="dark"]){
+  --bg:#f7f8fa; --panel:#ffffff; --panel2:#f2f4f7; --line:#e3e7ed; --line-soft:#edf0f4;
+  --text:#1f2937; --text-dim:#5b6676; --text-faint:#8a94a3;
+  --accent:#2f5fa8; --accent-soft:#e8eff9;
+  --blue:#5b7fb5; --blue-soft:#eef2f8;
+  --purple:#74789c; --purple-soft:#f0f0f6;
+  --teal:#4d8f8b; --teal-soft:#e9f3f2;
+  --green:#3f8f63; --green-soft:#e8f4ed;
+  --red:#c2413b; --red-soft:#fbeceb;
+  --amber:#a8771f; --amber-soft:#f8f0dc;
+  --pink:#5b6676; --pink-soft:#f2f4f7;
+  --font:'Heebo','Rubik',system-ui,sans-serif;
+  --mono:'Heebo','Rubik',system-ui,sans-serif;
+}
+}
+
+body{font-size:14.5px;line-height:1.55}
+.topbar{background:var(--panel)}
+.topbar h1{font-weight:600}
+
+/* כפתורים: רק אחד בולט */
+.btn{font-weight:500}
+.btn-primary{color:#fff;font-weight:600}
+.btn-purchase{background:var(--panel);border-color:var(--line);color:var(--text);font-weight:500;box-shadow:none}
+
+/* תפריט צד: בלי נקודות צבעוניות, בלי אדום בכל שורה */
+.navitem .dot{background:var(--line) !important}
+.navitem.active .dot{background:var(--accent) !important}
+.navbadge,.navbadge.warn{background:var(--panel2);color:var(--text-dim);font-size:11.5px}
+#nb-today.warn{background:var(--red-soft);color:var(--red)}
+
+/* עמודות וכרטיסים */
+.col{background:var(--panel2);border-color:transparent;padding:12px}
+.col-head h3{font-weight:600;color:var(--text) !important}
+.card{background:var(--panel);border:1px solid var(--line);border-right:3px solid var(--line);padding:13px 14px;margin-bottom:10px}
+.card[class*="type-"]{border-right-color:var(--line)}
+.card.overdue,.card.crit{border-right-color:var(--red)}
+.card.crit{border-left:1px solid var(--line)}
+.card:hover{transform:none;border-color:var(--text-faint)}
+.card-title{font-weight:500;font-size:14.5px}
+.card .muted{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{gap:10px;align-items:center;font-size:12px}
+
+/* תגיות: טקסט שקט במקום בועות צבעוניות. צבע רק לדחוף / קריטי / באיחור */
+.card .b-task,.card .b-reminder,.card .b-invoice,.card .b-quote,.card .b-supplier_bill,.card .b-purchase,
+.b-rolled,.b-plain{background:transparent;color:var(--text-faint);padding:0;font-weight:400}
+.b-late{border:0;padding:0;font-weight:500}
+.nudge-badge{animation:none;background:var(--amber-soft);color:var(--amber);font-weight:500}
+.po-tag{color:var(--text-dim);background:var(--panel2);border-color:var(--line);font-weight:500}
+
+/* ---------- יומני עבודה ---------- */
+.wl-bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
+.wl-summary{margin:4px 0 16px; color:var(--text-dim);}
+.wl-summary b{color:var(--text);}
+.chip.wl-empty{opacity:.55;}
+.wl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; align-items:start;}
+.wl-card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px;}
+.wl-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+.wl-site{font-size:16px; font-weight:600;}
+.wl-total{font-size:22px; font-weight:600; text-align:center; line-height:1.1; color:var(--accent);}
+.wl-total span{display:block; font-size:11px; font-weight:400; color:var(--text-faint);}
+.wl-sec{font-size:12px; color:var(--text-faint); margin:14px 0 4px;}
+.wl-table{width:100%; border-collapse:collapse;}
+.wl-table td{padding:5px 0; border-bottom:1px solid var(--line-soft); vertical-align:top; background:none;}
+.wl-table tr:last-child td{border-bottom:0;}
+.wl-num{text-align:left; white-space:nowrap; padding-inline-start:12px;}
+.wl-foot{margin-top:12px; font-size:12px;}
+.wl-miss{color:var(--red);}
 </style>
 </head>
 <body>
@@ -686,6 +773,10 @@ details.fold[open] > summary{margin-bottom:10px;}
         <span class="label"><span class="dot" style="background:var(--green)"></span>מעקב צוות</span>
         <span class="navbadge" id="nb-teamtrack">0</span>
       </div>
+      <div class="navitem" data-view="worklogs" data-roles="manager,office" onclick="setView('worklogs'); closeMobileSidebar();">
+        <span class="label"><span class="dot" style="background:var(--blue)"></span>יומני עבודה</span>
+        <span class="navbadge" id="nb-worklogs">0</span>
+      </div>
       <div class="navitem" data-view="purchases" data-roles="manager,office" onclick="setView('purchases'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--pink)"></span>בקשות רכש</span>
         <span class="navbadge" id="nb-purchases">0</span>
@@ -702,11 +793,11 @@ details.fold[open] > summary{margin-bottom:10px;}
         <span class="label"><span class="dot" style="background:var(--purple)"></span>חשבונות לשליחה</span>
         <span class="navbadge" id="nb-invoices">0</span>
       </div>
-      <div class="navitem" data-view="quotes" data-roles="manager,office" onclick="setView('quotes'); closeMobileSidebar();">
+      <div class="navitem" data-view="quotes" data-roles="retired" onclick="setView('quotes'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--green)"></span>הצעות מחיר</span>
         <span class="navbadge" id="nb-quotes">0</span>
       </div>
-      <div class="navitem" data-view="suppliers" data-roles="manager,office" onclick="setView('suppliers'); closeMobileSidebar();">
+      <div class="navitem" data-view="suppliers" data-roles="retired" onclick="setView('suppliers'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--teal)"></span>חשבונות ספקים</span>
         <span class="navbadge" id="nb-suppliers">0</span>
       </div>
@@ -717,7 +808,7 @@ details.fold[open] > summary{margin-bottom:10px;}
       <div class="navitem" data-view="stats" data-roles="manager,office" onclick="setView('stats'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:#fff2"></span>סטטיסטיקה</span>
       </div>
-      <div class="navitem" data-view="reports" data-roles="manager,office" onclick="setView('reports'); closeMobileSidebar();">
+      <div class="navitem" data-view="reports" data-roles="retired" onclick="setView('reports'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--green)"></span>דוח הכנסות והוצאות</span>
       </div>
       <div class="navitem" data-view="team" data-roles="manager" onclick="setView('team'); closeMobileSidebar();">
@@ -760,8 +851,6 @@ details.fold[open] > summary{margin-bottom:10px;}
         <button class="btn btn-purchase" data-roles="manager,office" onclick="openNew('purchase')">+ בקשת רכש</button>
         <button class="btn" data-roles="manager,office" onclick="openNew('reminder')">+ תזכורת</button>
         <button class="btn" data-roles="manager,office" onclick="openNew('invoice')">+ חשבון</button>
-        <button class="btn" data-roles="manager,office" onclick="openNew('quote')">+ הצעת מחיר</button>
-        <button class="btn" data-roles="manager,office" onclick="openNew('supplier_bill')">+ חשבון ספק</button>
         <button class="btn" data-roles="field" onclick="openNew('reminder')">+ תזכורת</button>
         <button class="btn btn-primary" onclick="openNew('task')">+ משימה</button>
       </div>
@@ -1628,7 +1717,7 @@ async function submitChangePassword(ev){
 }
 
 /* ---------- role gating ---------- */
-const ROLE_GATED_VIEWS = ['teamtrack','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
+const ROLE_GATED_VIEWS = ['worklogs','teamtrack','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
 function applyRoleVisibility(){
   document.querySelectorAll('[data-roles]').forEach(el=>{
     const roles = el.getAttribute('data-roles').split(',').map(s=>s.trim());
@@ -1679,10 +1768,13 @@ let vaPendingPushId = null;
 window.__vasAppReady = function(user){
   vasAppReadyUser = user;
   startVasAppSync();
+  startWlogSync();
+  if(currentView==='worklogs') render();
 };
 window.__vasAppSignedOut = function(){
   vasAppReadyUser = null;
   stopVasAppSync();
+  stopWlogSync();
 };
 function stopVasAppSync(){
   if(vasAppUnsub){ try{ vasAppUnsub(); }catch(e){} vasAppUnsub = null; }
@@ -2369,6 +2461,7 @@ function render(){
   const titles = {
     today:['הפוקוס שלי', new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'})],
     board:['לוח משימות', 'כל המשימות הפתוחות לפי סטטוס'],
+    worklogs:['יומני עבודה', 'כל יומן שעובד ממלא באפליקציית השטח — לפי יום עבודה'],
     teamtrack:['מעקב צוות', 'מה כל אחד סגר, מה פתוח ומה באיחור — במבט אחד'],
     purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים — מהבקשה ועד שהסחורה מתקבלת'],
     invoices:['חשבונות לשליחה', 'מעקב אחרי חשבונות ללקוחות עד לתשלום'],
@@ -2389,6 +2482,7 @@ function render(){
   if(currentView==='today') c.innerHTML = renderTodayView();
   else if(currentView==='board') c.innerHTML = renderBoardView();
   else if(currentView==='teamtrack') c.innerHTML = renderTeamTrackView();
+  else if(currentView==='worklogs') c.innerHTML = renderWorklogsView();
   else if(currentView==='purchases') c.innerHTML = renderPurchasesView() + closedTodayFoldHtml(['purchase']);
   else if(currentView==='invoices') c.innerHTML = renderTableView('invoice') + closedTodayFoldHtml(['invoice']);
   else if(currentView==='quotes') c.innerHTML = renderTableView('quote') + closedTodayFoldHtml(['quote']);
@@ -2404,7 +2498,116 @@ function render(){
   try{ updateNotifToggleUi(); }catch(e){}
 }
 
+/* ============================= יומני עבודה (מאפליקציית השטח) =============================
+   קריאה בלבד: האזנה חיה לאוסף worklogs של אפליקציית השטח (אותו חיבור __vasapp שכבר קיים).
+   כל יומן שעובד שומר באפליקציה מופיע כאן מיד, לפי יום עבודה. המרכז לא כותב לאוסף הזה. */
+let wlogs = [], wlogUnsub = null, wlogErr = '', wlogLoaded = false, wlogDay = '';
+function startWlogSync(){
+  if(wlogUnsub || !window.__vasapp || !vasAppReadyUser) return;
+  if(!isOfficeRole()) return;
+  try{
+    const { db, collection, onSnapshot } = window.__vasapp;
+    wlogUnsub = onSnapshot(collection(db, 'worklogs'), qs=>{
+      wlogs = qs.docs.map(d=>d.data()).filter(l=>l && l.date);
+      wlogLoaded = true; wlogErr = '';
+      updateWlogBadge();
+      if(currentView==='worklogs') render();
+    }, err=>{
+      wlogErr = (err && err.code) || 'error'; wlogLoaded = true;
+      console.error('worklogs snapshot error', err);
+      if(currentView==='worklogs') render();
+    });
+  }catch(err){ wlogErr = 'error'; console.error('worklogs sync failed', err); }
+}
+function stopWlogSync(){
+  if(wlogUnsub){ try{ wlogUnsub(); }catch(e){} wlogUnsub = null; }
+  wlogs = []; wlogLoaded = false;
+}
+function updateWlogBadge(){
+  const el = document.getElementById('nb-worklogs');
+  if(el) el.textContent = wlogs.filter(l=>l.date===todayStr()).length;
+}
+function wlogShiftDay(day, off){
+  const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + off);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function wlogDayLabel(day){
+  return new Date(day + 'T12:00:00').toLocaleDateString('he-IL', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+}
+function wlogSetDay(day){
+  if(!day) return;
+  if(day > todayStr()) day = todayStr();
+  wlogDay = day; render();
+}
+function wlogSiteName(l){
+  if(l.site && l.site.name) return l.site.name;
+  const p = (vasAppCache.projects||[]).find(p=>p.id===l.projectId);
+  return (p && p.name) || 'ללא אתר';
+}
+function wlogNum(n){ return n==null ? '----' : String(n).padStart(4,'0'); }
+function wlogHours(l){
+  const t = (l.crew||[]).reduce((s,c)=>s + (parseFloat(c.hours)||0), 0);
+  return Math.round(t*100)/100;
+}
+function wlogCardHtml(l){
+  const work = (l.work||[]).map(w=>`<tr><td>${escapeHtml(w.desc)}</td><td class="wl-num">${escapeHtml(String(w.qty==null?'':w.qty))} ${escapeHtml(w.unit||'')}</td></tr>`).join('');
+  const crew = (l.crew||[]).map(c=>`<tr><td>${escapeHtml(c.name)}${c.note?` <span class="muted">· ${escapeHtml(c.note)}</span>`:''}</td><td class="wl-num">${c.from&&c.to?`<span class="muted ltr">${escapeHtml(c.from)}–${escapeHtml(c.to)}</span> · `:''}${escapeHtml(String(c.hours||0))} ש׳</td></tr>`).join('');
+  const marks = [];
+  if(l.signId) marks.push('חתום' + (l.signName ? ' — ' + escapeHtml(l.signName) : ''));
+  else marks.push('<span class="wl-miss">בלי חתימת מזמין</span>');
+  if(l.media && l.media.length) marks.push(l.media.length + ' תמונות');
+  return `<div class="wl-card">
+    <div class="wl-head">
+      <div><div class="wl-site">${escapeHtml(wlogSiteName(l))}</div>
+        <div class="muted">יומן ${wlogNum(l.number)} · מילא/ה ${escapeHtml(l.createdByName||'')}${l.site&&l.site.client?' · '+escapeHtml(l.site.client):''}</div></div>
+      <div class="wl-total">${wlogHours(l)}<span>שעות</span></div>
+    </div>
+    <div class="wl-sec">עבודה שבוצעה</div>
+    <table class="wl-table">${work}</table>
+    <div class="wl-sec">עובדים ושעות</div>
+    <table class="wl-table">${crew}</table>
+    ${l.clientNotes?`<div class="wl-sec">הערות המזמין</div><div>${escapeHtml(l.clientNotes)}</div>`:''}
+    ${l.companyNotes?`<div class="wl-sec">הערות החברה</div><div>${escapeHtml(l.companyNotes)}</div>`:''}
+    <div class="wl-foot muted">${marks.join(' · ')}</div>
+  </div>`;
+}
+function renderWorklogsView(){
+  if(!window.__vasapp || !vasAppReadyUser){
+    return `<div class="empty"><div class="big">🔌</div>היומנים מגיעים מאפליקציית השטח, וצריך להתחבר אליה פעם אחת מהמחשב הזה.<br><br>
+      <button class="btn btn-primary" onclick="openVasAppLoginDialog()">התחברות לאפליקציית השטח</button></div>`;
+  }
+  startWlogSync();
+  if(wlogErr) return `<div class="empty"><div class="big">⚠️</div>אין גישה ליומני העבודה באפליקציית השטח עם המשתמש המחובר.</div>`;
+  if(!wlogLoaded) return `<div class="empty">טוען יומנים…</div>`;
+  const today = todayStr();
+  if(!wlogDay) wlogDay = today;
+  const counts = {};
+  wlogs.forEach(l=>{ counts[l.date] = (counts[l.date]||0) + 1; });
+  const days = [];
+  for(let i=6;i>=0;i--) days.push(wlogShiftDay(today, -i));
+  const dayChips = days.map(d=>{
+    const n = counts[d]||0;
+    const wd = new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'});
+    return `<div class="chip ${d===wlogDay?'active':''} ${n?'':'wl-empty'}" onclick="wlogSetDay('${d}')">${wd} ${d.slice(8)}.${d.slice(5,7)} · ${n}</div>`;
+  }).join('');
+  const list = wlogs.filter(l=>l.date===wlogDay).sort((a,b)=>(a.number||0)-(b.number||0));
+  const people = new Set(); list.forEach(l=>(l.crew||[]).forEach(c=>people.add(c.name)));
+  const hours = Math.round(list.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
+  let html = `<div class="wl-bar">
+      <button class="btn btn-sm" onclick="wlogSetDay(wlogShiftDay(wlogDay,-1))">→ יום קודם</button>
+      <input type="date" class="wl-date" value="${wlogDay}" max="${today}" onchange="wlogSetDay(this.value)">
+      <button class="btn btn-sm" ${wlogDay>=today?'disabled':''} onclick="wlogSetDay(wlogShiftDay(wlogDay,1))">יום הבא ←</button>
+      ${wlogDay!==today?`<button class="btn btn-sm" onclick="wlogSetDay('${today}')">היום</button>`:''}
+    </div>
+    <div class="filterbar">${dayChips}</div>
+    <div class="wl-summary"><b>${escapeHtml(wlogDayLabel(wlogDay))}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
+  if(!list.length) html += `<div class="empty"><div class="big">📭</div>לא מולא יומן עבודה ליום הזה.</div>`;
+  else html += `<div class="wl-grid">${list.map(wlogCardHtml).join('')}</div>`;
+  return html;
+}
+
 function updateNavBadges(){
+  updateWlogBadge();
   const today = todayStr();
   const open = visibleItemsForRole(state.items).filter(i=>i.status==='todo'||i.status==='doing');
   const myFocus = open.filter(i=>i.assignee===state.currentUser && i.type!=='purchase' && (i.activeDate<=today || isCritical(i)));
@@ -2614,8 +2817,9 @@ let purchaseSeenIds = null; // ids already announced to this user as "pending my
 let purchaseAckIds = [];    // ids listed in the acknowledgment popup currently shown
 
 function isOpenStatus(i){ return i.status==='todo' || i.status==='doing'; }
+const RETIRED_TYPES = ['quote','supplier_bill']; // מנוהל בבנארית — לא פותחים חדשים מכאן (פריטים ישנים נשארים בארכיון)
 function typesForRole(){
-  return state.currentUserRole==='field' ? ALL_ITEM_TYPES.filter(t=>!FINANCIAL_TYPES.includes(t)) : ALL_ITEM_TYPES.slice();
+  return (state.currentUserRole==='field' ? ALL_ITEM_TYPES.filter(t=>!FINANCIAL_TYPES.includes(t)) : ALL_ITEM_TYPES.slice()).filter(t=>!RETIRED_TYPES.includes(t));
 }
 function hasAttachment(it){ return !!(it && (it.fileData || (it.fileChunked && it.fileChunkCount))); }
 function attachmentFieldHtml(it, label){
