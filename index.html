@@ -2156,6 +2156,7 @@ function onVasAppBillingSnapshot(data){ vasBillData = data || null; vasBillDataV
 function vasBillSync(){
   if(!isOfficeRole() || !vasBillData || !window.__hub || !state.currentUserId || dailyAlertPending) return;
   if(!vasAppUnsub || !vasAppReadyUser || vasAppUnavailable) return;
+  startWlogSync(); // יומני העבודה נדרשים גם כאן — מספר ותאריך היומן ליד כל עבודה לחיוב
   if(vasBillSessionUser!==state.currentUserId){ vasBillSessionUser = state.currentUserId; vasBillFirstRunDone = false; vasBillInFlight.clear(); vasBillPushing.clear(); vasBillReconciledVer = 0; }
   vasBillImport();
   if(vasBillReconciledVer!==vasBillDataVer){ vasBillReconciledVer = vasBillDataVer; vasBillReconcile(); }
@@ -4441,7 +4442,7 @@ function renderTableView(type){
   html += `<div class="filterbar">
     <button class="btn btn-sm" onclick="openNew('${type}')">+ ${isInv?'חשבון חדש':'הצעת מחיר חדשה'}</button>
     <span class="chip" style="cursor:default">סגורים בארכיון: ${closedCount}</span>
-    ${isInv && vasCount?`<button class="btn btn-sm" onclick="printBillChecklist()">🖨 רשימת בדיקה לחיוב (${vasCount})</button>`:''}
+    ${isInv && vasCount?`<button class="btn btn-sm" onclick="printBillChecklist()">הדפסת רשימת בדיקה לחיוב (${vasCount})</button>`:''}
     ${isInv?`<div class="chip ${invoiceSourceFilter==='vasapp'?'active':''}" id="invSrcChip" onclick="invoiceSourceFilter = invoiceSourceFilter==='vasapp'?'all':'vasapp'; render();">📱 מאפליקציית השטח (${vasCount})</div>`:''}
     <span style="margin-inline-start:auto">${viewToggleHtml(type)}</span>
   </div>`;
