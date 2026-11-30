@@ -2911,6 +2911,8 @@ function todayViewData(){
   const billMine = billQ.filter(i=>!!me && i.assignee===me);
   const waiting = openAll.filter(i=>!isBillQueue(i) && isWaiting(i, today) && !!me && i.assignee===me)
     .sort((a,b)=>String(a.waiting.until).localeCompare(String(b.waiting.until)));
+  const scheduled = openAll.filter(i=>isScheduledAhead(i, today) && !!me && i.assignee===me)
+    .sort((a,b)=>String(a.activeDate).localeCompare(String(b.activeDate)));
   const open = openAll.filter(i=>!isBillQueue(i) && !isWaiting(i, today));
   const mineAll = open.filter(i=>!!me && i.assignee===me);
   const critical = focusSort(mineAll.filter(isCritical));
@@ -2927,7 +2929,7 @@ function todayViewData(){
   const upcoming = field ? [] : upcomingPayments();
   const overdue = overdueItems().filter(i=>!field || !FINANCIAL_TYPES.includes(i.type));
   const openItems = critical.concat(late, rest); // legacy name: my open (non-reminder-strip) items
-  return { critical, late, rest, reminders, others, doneToday, openPurchases, upcoming, overdue, openItems, waiting, billQ, billMine };
+  return { critical, late, rest, reminders, others, doneToday, openPurchases, upcoming, overdue, openItems, waiting, billQ, billMine, scheduled };
 }
 function focusListHtml(list, mode){
   if(mode==='table') return itemsTableHtml(list, { showRollover:true, actions:true });
@@ -2969,6 +2971,12 @@ function renderTodayView(){
     html += `<details class="fold" id="todayWaiting" ${todayFoldOpen.waiting?'open':''} ontoggle="todayFoldOpen.waiting=this.open">
       <summary>⏳ ממתין למישהו (${d.waiting.length}) <span class="muted" style="font-weight:400">— חוזר לרשימה בתאריך שנקבע</span></summary>
       <div>${d.waiting.map(waitRowHtml).join('')}</div>
+    </details>`;
+  }
+  if(d.scheduled.length){
+    html += `<details class="fold" id="todayScheduled" ${todayFoldOpen.scheduled?'open':''} ontoggle="todayFoldOpen.scheduled=this.open">
+      <summary>📅 מתוזמן לתאריך (${d.scheduled.length}) <span class="muted" style="font-weight:400">— יופיע ברשימה בתאריך היעד</span></summary>
+      <div>${d.scheduled.map(schedRowHtml).join('')}</div>
     </details>`;
   }
 
@@ -3026,6 +3034,25 @@ function renderTodayView(){
    פריט "ממתין" נשאר פתוח (todo/doing) אבל עם waiting={who,until,by,at} ו-activeDate=until:
    הוא יוצא מ"לביצוע היום", לא מתגלגל ולא מקבל נדנוד, וחוזר לרשימה לבד בתאריך until.
    עבודות לחיוב מאפליקציית השטח (isBillQueue) מרוכזות ב"חשבונות לשליחה" ומופיעות בפוקוס רק כשורת סיכום. */
+const SCHEDULED_TYPES = ['task','reminder'];
+function scheduledActiveDate(type, due){ const today = todayStr(); return SCHEDULED_TYPES.includes(type) && due && due > today ? due : today; }
+function isScheduledAhead(it, today){ return !!it && isOpenStatus(it) && SCHEDULED_TYPES.includes(it.type) && !it.waiting && !isCritical(it) && it.activeDate > (today||todayStr()); }
+function schedRowHtml(it){
+  return `<div class="wait-row" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
+    <div class="wr-title">${escapeHtml(it.title)}</div>
+    <div class="wr-meta">יופיע ב-${escapeHtml(wlogShortDate(it.activeDate))}</div>
+    <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); pullScheduledToday('${it.id}')">הקדם להיום</button>
+  </div>`;
+}
+function pullScheduledToday(id){
+  const it = state.items.find(i=>i.id===id);
+  if(!it || !isOpenStatus(it) || !visibleItemsForRole([it]).length) return;
+  it.activeDate = todayStr();
+  addLog(it, `הוקדם להיום ע״י ${state.currentUser||'—'}`);
+  writeItemPatch(id, { activeDate: it.activeDate, log: it.log });
+  render();
+  showToast('עבר ל"לביצוע היום"');
+}
 function isBillQueue(it){ return !!it && it.type==='invoice' && it.source==='vasapp'; }
 function isWaiting(it, today){ return !!it && isOpenStatus(it) && !!it.waiting && !!it.waiting.until && it.waiting.until > (today||todayStr()); }
 function waitingBack(it){ return !!it && isOpenStatus(it) && !!it.waiting && !!it.waiting.until && it.waiting.until <= todayStr(); }
@@ -3107,6 +3134,7 @@ function maybeShowFocusIntro(){
     <ul class="intro-list">
       <li><b>1. לביצוע היום</b>רק מה שתלוי בך ואפשר לסגור היום. המטרה: לרוקן את הרשימה הזו עד סוף היום.</li>
       <li><b>2. ⏳ ממתין למישהו</b>עשית את החלק שלך ועכשיו מחכים למישהו אחר? לוחצים "ממתין…", כותבים למי מחכים ומתי לבדוק שוב. הפריט יורד מהרשימה, לא נגרר מיום ליום, וחוזר לבד בתאריך שקבעת.</li>
+      <li><b>📅 משימה או תזכורת לתאריך עתידי</b>מזינים תאריך יעד, והפריט לא יושב מול העיניים עד אז. הוא יקפוץ ב"לביצוע היום" בתאריך שנקבע.</li>
       <li><b>3. 💳 לחיוב</b>עבודות שהסתיימו וממתינות לחשבונית כבר לא מופיעות ברשימת היום. הן מרוכזות ב"חשבונות לשליחה", ובמסך הזה מופיעה רק שורה אחת עם המספר שלהן.</li>
     </ul>
     <p class="hint">כלל אצבע: פריט שנשאר ברשימה יותר מיום — או שסוגרים אותו, או שמעבירים ל"ממתין" עם תאריך.</p>
@@ -6811,6 +6839,7 @@ function newFormHtml(type, defaultDate){
         </label>
       </div>
       <label class="field"><b>${dueLabel}</b><input type="date" id="f_due" value="${defaultDate}"></label>
+      ${SCHEDULED_TYPES.includes(type)?'<p class="hint" style="margin-top:-6px">תאריך עתידי? הפריט לא יופיע ברשימה עד אז, ויקפוץ ב"לביצוע היום" בתאריך הזה.</p>':''}
     </div>
     <div class="modal-foot">
       <button class="btn btn-primary" id="submitNewBtn" onclick="submitNew('${type}')">שמירה</button>
@@ -6927,7 +6956,8 @@ async function submitNew(type){
     assignee: fields.assignee, priority: fields.priority, dueDate: fields.dueDate,
     status: 'todo',
     createdDate: todayStr(),
-    activeDate: todayStr(),
+    // משימה/תזכורת עם תאריך יעד עתידי "נרדמת" עד התאריך — מופיעה ב"לביצוע היום" רק כשהוא מגיע
+    activeDate: scheduledActiveDate(type, fields.dueDate),
     doneDate: '',
     completedBy: '',
     rolloverCount: 0,
@@ -7137,7 +7167,17 @@ async function saveDetail(id, opts){
     }
   }
   applyPriorityChange(it, document.getElementById('d_priority').value);
-  it.dueDate = document.getElementById('d_due').value;
+  {
+    const newDue = document.getElementById('d_due').value;
+    const dueChanged = newDue !== (it.dueDate||'');
+    it.dueDate = newDue;
+    // תאריך היעד של משימה/תזכורת פתוחה הוזז: לעתיד — יורדת מהרשימה עד התאריך; להיום או אחורה — חוזרת עכשיו
+    if(dueChanged && isOpenStatus(it) && SCHEDULED_TYPES.includes(it.type) && !isWaiting(it)){
+      const today = todayStr();
+      if(newDue > today){ it.activeDate = newDue; it.rolloverCount = 0; changes.push(`יופיע ברשימה ב-${printFmtDate(newDue)}`); }
+      else if(it.activeDate > today){ it.activeDate = today; }
+    }
+  }
 
   // file handling last — a nested confirm dialog replaces this form's HTML,
   // so every other field must already be captured onto `it` by this point.
