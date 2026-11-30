@@ -730,6 +730,14 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .wlref{display:inline-block; font-size:12px; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:2px 8px; margin:1px 0;}
 .wlref b{font-family:var(--mono); direction:ltr; unicode-bidi:isolate;}
 .wlref-cell{white-space:nowrap;}
+.wait-row{display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line-soft); cursor:pointer;}
+.wait-row:last-child{border-bottom:0;}
+.wait-row .wr-title{flex:1; min-width:0;}
+.wait-row .wr-meta{font-size:12.5px; color:var(--text-dim); white-space:nowrap;}
+.wait-quick{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+.intro-list{margin:10px 0 0; padding:0; list-style:none;}
+.intro-list li{padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; line-height:1.5;}
+.intro-list li b{display:block; margin-bottom:2px;}
 .wl-total{font-size:22px; font-weight:600; text-align:center; line-height:1.1; color:var(--accent);}
 .wl-total span{display:block; font-size:11px; font-weight:400; color:var(--text-faint);}
 .wl-sec{font-size:12px; color:var(--text-faint); margin:14px 0 4px;}
@@ -1152,7 +1160,7 @@ function onSupplierPick(prefix){
 }
 function overdueItems(){
   const today = todayStr();
-  return state.items.filter(i=> (i.status==='todo'||i.status==='doing') && i.rolloverCount>0 && i.activeDate<=today)
+  return state.items.filter(i=> (i.status==='todo'||i.status==='doing') && i.rolloverCount>0 && i.activeDate<=today && !isBillQueue(i))
     .sort((a,b)=> (b.rolloverCount||0) - (a.rolloverCount||0));
 }
 function upcomingPayments(){
@@ -2849,7 +2857,7 @@ function updateNavBadges(){
   updateWlogBadge();
   const today = todayStr();
   const open = visibleItemsForRole(state.items).filter(i=>i.status==='todo'||i.status==='doing');
-  const myFocus = open.filter(i=>i.assignee===state.currentUser && i.type!=='purchase' && (i.activeDate<=today || isCritical(i)));
+  const myFocus = open.filter(i=>i.assignee===state.currentUser && i.type!=='purchase' && !isBillQueue(i) && !isWaiting(i, today) && (i.activeDate<=today || isCritical(i)));
   document.getElementById('nb-today').textContent = myFocus.length;
   const nbTT = document.getElementById('nb-teamtrack');
   if(nbTT){
@@ -2885,7 +2893,7 @@ function updateNavBadges(){
    Mine only: critical (any date) → overdue by DUE DATE → the rest (urgent first). Timed reminders of
    today keep their own strip; other people's open items go to a collapsed "של אחרים" (manager/office). */
 let todayShowAllRest = false;
-let todayFoldOpen = { others:false, done:false };
+let todayFoldOpen = { others:false, done:false, waiting:true };
 const TODAY_REST_CAP = 7;
 function mineFirst(list){
   const me = state.currentUser;
@@ -2897,7 +2905,13 @@ function todayViewData(){
   const field = state.currentUserRole==='field';
   const items = visibleItemsForRole(state.items);
   // purchase requests (בקשות רכש) live in their own highlighted section below, never in the everyday lists
-  const open = items.filter(i=>isOpenStatus(i) && i.type!=='purchase');
+  // שלוש רשימות: "לביצוע היום" (open), "ממתין למישהו" (waiting) ו"לחיוב" (billQ) — שתי האחרונות לא מופיעות ברשימת היום
+  const openAll = items.filter(i=>isOpenStatus(i) && i.type!=='purchase');
+  const billQ = field ? [] : openAll.filter(isBillQueue);
+  const billMine = billQ.filter(i=>!!me && i.assignee===me);
+  const waiting = openAll.filter(i=>!isBillQueue(i) && isWaiting(i, today) && !!me && i.assignee===me)
+    .sort((a,b)=>String(a.waiting.until).localeCompare(String(b.waiting.until)));
+  const open = openAll.filter(i=>!isBillQueue(i) && !isWaiting(i, today));
   const mineAll = open.filter(i=>!!me && i.assignee===me);
   const critical = focusSort(mineAll.filter(isCritical));
   const mineToday = mineAll.filter(i=>!isCritical(i) && i.activeDate<=today);
@@ -2913,7 +2927,7 @@ function todayViewData(){
   const upcoming = field ? [] : upcomingPayments();
   const overdue = overdueItems().filter(i=>!field || !FINANCIAL_TYPES.includes(i.type));
   const openItems = critical.concat(late, rest); // legacy name: my open (non-reminder-strip) items
-  return { critical, late, rest, reminders, others, doneToday, openPurchases, upcoming, overdue, openItems };
+  return { critical, late, rest, reminders, others, doneToday, openPurchases, upcoming, overdue, openItems, waiting, billQ, billMine };
 }
 function focusListHtml(list, mode){
   if(mode==='table') return itemsTableHtml(list, { showRollover:true, actions:true });
@@ -2937,13 +2951,25 @@ function renderTodayView(){
   if(d.rest.length){
     const shown = todayShowAllRest ? d.rest : d.rest.slice(0, TODAY_REST_CAP);
     const more = d.rest.length - shown.length;
-    html += `<div class="focus-sec" id="todayRest"><div class="section-title">היום (${d.rest.length})</div>${focusListHtml(shown, mode)}
+    html += `<div class="focus-sec" id="todayRest"><div class="section-title">לביצוע היום (${d.rest.length})</div>${focusListHtml(shown, mode)}
       ${more>0?`<button type="button" class="more-btn" id="todayMoreBtn" onclick="todayShowAllRest=true; render();">הצג עוד ${more}</button>`
         : (todayShowAllRest && d.rest.length>TODAY_REST_CAP ? `<button type="button" class="more-btn" onclick="todayShowAllRest=false; render();">הצג פחות</button>` : '')}
     </div>`;
   }
   if(!d.critical.length && !d.late.length && !d.rest.length && !d.reminders.length){
     html += emptyState('אין לך משימות פתוחות להיום', 'אפשר להוסיף חדשה מהכפתורים למעלה.');
+  }
+  {
+    const billN = d.billMine.length || (state.currentUserRole==='manager' ? d.billQ.length : 0);
+    if(billN) html += `<div class="pay-banner" id="todayBillLine"><span>💳</span>
+      <div><b>${billN} עבודות ממתינות לחיוב</b>${d.billMine.length?'':' אצל הצוות'} — ברשימה נפרדת, לא חלק מהמשימות של היום</div>
+      <button class="btn btn-sm" onclick="setView('invoices')">לרשימת החיוב</button></div>`;
+  }
+  if(d.waiting.length){
+    html += `<details class="fold" id="todayWaiting" ${todayFoldOpen.waiting?'open':''} ontoggle="todayFoldOpen.waiting=this.open">
+      <summary>⏳ ממתין למישהו (${d.waiting.length}) <span class="muted" style="font-weight:400">— חוזר לרשימה בתאריך שנקבע</span></summary>
+      <div>${d.waiting.map(waitRowHtml).join('')}</div>
+    </details>`;
   }
 
   if(d.openPurchases.length){
@@ -2996,6 +3022,99 @@ function renderTodayView(){
   html += nudgeTeamStripHtml(); // manager/office only: quick "nudge everything open" per team member
   return html;
 }
+/* ============================= ממתין למישהו / רשימת חיוב =============================
+   פריט "ממתין" נשאר פתוח (todo/doing) אבל עם waiting={who,until,by,at} ו-activeDate=until:
+   הוא יוצא מ"לביצוע היום", לא מתגלגל ולא מקבל נדנוד, וחוזר לרשימה לבד בתאריך until.
+   עבודות לחיוב מאפליקציית השטח (isBillQueue) מרוכזות ב"חשבונות לשליחה" ומופיעות בפוקוס רק כשורת סיכום. */
+function isBillQueue(it){ return !!it && it.type==='invoice' && it.source==='vasapp'; }
+function isWaiting(it, today){ return !!it && isOpenStatus(it) && !!it.waiting && !!it.waiting.until && it.waiting.until > (today||todayStr()); }
+function waitingBack(it){ return !!it && isOpenStatus(it) && !!it.waiting && !!it.waiting.until && it.waiting.until <= todayStr(); }
+function canWait(it){ return !!it && isOpenStatus(it) && it.type!=='purchase' && !isBillQueue(it) && visibleItemsForRole([it]).length>0; }
+function waitChipHtml(it){
+  if(isWaiting(it)) return `<span class="badge b-plain">⏳ ממתין ל${escapeHtml(it.waiting.who||'—')} עד ${escapeHtml(wlogShortDate(it.waiting.until))}</span>`;
+  if(waitingBack(it)) return `<span class="badge b-late">חזר מהמתנה ל${escapeHtml(it.waiting.who||'—')}</span>`;
+  return '';
+}
+function waitBtnHtml(it){
+  if(!canWait(it)) return '';
+  return isWaiting(it)
+    ? `<button type="button" class="btn btn-sm" data-act="unwait" onclick="event.stopPropagation(); clearWaiting('${it.id}')">החזר לביצוע</button>`
+    : `<button type="button" class="btn btn-sm" data-act="wait" title="מחכים למישהו אחר — הפריט יוצא מהרשימה וחוזר בתאריך שתקבעו" onclick="event.stopPropagation(); openWaitDialog('${it.id}')">ממתין…</button>`;
+}
+function waitRowHtml(it){
+  return `<div class="wait-row" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
+    <div class="wr-title">${escapeHtml(it.title)}</div>
+    <div class="wr-meta">ממתין ל<b>${escapeHtml(it.waiting.who||'—')}</b> · לבדוק ב-${escapeHtml(wlogShortDate(it.waiting.until))}</div>
+    <button type="button" class="btn btn-sm" onclick="event.stopPropagation(); clearWaiting('${it.id}')">החזר לביצוע</button>
+  </div>`;
+}
+function openWaitDialog(id){
+  const it = state.items.find(i=>i.id===id);
+  if(!canWait(it)) return;
+  const today = todayStr();
+  const def = dateAddDays(today, 3);
+  const cur = it.waiting || {};
+  const q = (n,label)=>`<button type="button" class="btn btn-sm" onclick="document.getElementById('wait_until').value='${dateAddDays(today,n)}'">${label}</button>`;
+  currentDetailItemId = null;
+  showModal(`<div id="waitModal" data-id="${escapeAttr(it.id)}">
+    <div class="modal-head"><h2>⏳ ממתין למישהו</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <p class="hint" style="margin-top:0">${escapeHtml(it.title)}</p>
+    <p class="hint">הפריט יוצא מ"לביצוע היום", מפסיק להתגלגל, וחוזר לרשימה לבד בתאריך הבדיקה.</p>
+    <label class="field"><b>למי מחכים?</b><input type="text" id="wait_who" maxlength="60" list="wait_who_list" value="${escapeAttr(cur.who||'')}" placeholder="למשל: גדי / הלקוח / ספק"></label>
+    <datalist id="wait_who_list">${state.team.map(t=>`<option value="${escapeAttr(t)}">`).join('')}</datalist>
+    <label class="field"><b>מתי לבדוק שוב?</b><input type="date" id="wait_until" min="${dateAddDays(today,1)}" value="${escapeAttr(cur.until && cur.until>today ? cur.until : def)}"></label>
+    <div class="wait-quick">${q(1,'מחר')}${q(3,'עוד 3 ימים')}${q(7,'עוד שבוע')}${q(14,'עוד שבועיים')}</div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="waitSaveBtn" onclick="saveWaiting('${it.id}')">שמירה</button>
+      <button type="button" class="btn" onclick="closeModal()">ביטול</button>
+    </div>
+  </div>`);
+  setTimeout(()=>{ const f = document.getElementById('wait_who'); if(f) try{ f.focus(); }catch(e){} }, 30);
+}
+function saveWaiting(id){
+  const it = state.items.find(i=>i.id===id);
+  if(!canWait(it)) return;
+  const who = ((document.getElementById('wait_who')||{}).value||'').trim();
+  const until = (document.getElementById('wait_until')||{}).value||'';
+  if(!who){ showToast('צריך לכתוב למי מחכים'); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(until) || until<=todayStr()){ showToast('תאריך הבדיקה צריך להיות ממחר והלאה'); return; }
+  it.waiting = { who, until, by: state.currentUser||'', at: todayStr() };
+  it.activeDate = until; it.rolloverCount = 0;
+  addLog(it, `ממתין ל${who} — חוזר לרשימה ב-${printFmtDate(until)} (ע״י ${state.currentUser||'—'})`);
+  writeItemPatch(id, { waiting: it.waiting, activeDate: until, rolloverCount: 0, log: it.log });
+  closeModal(); render();
+  showToast('עבר ל"ממתין למישהו"');
+}
+function clearWaiting(id){
+  const it = state.items.find(i=>i.id===id);
+  if(!it || !it.waiting || !visibleItemsForRole([it]).length) return;
+  it.waiting = null; it.activeDate = todayStr();
+  addLog(it, `הוחזר לביצוע ע״י ${state.currentUser||'—'}`);
+  writeItemPatch(id, { waiting: null, activeDate: it.activeDate, log: it.log });
+  render();
+  showToast('הוחזר ל"לביצוע היום"');
+}
+/* הודעת הסבר חד-פעמית לכל משתמש משרד על שלוש הרשימות (נשמרת במכשיר אחרי "הבנתי") */
+const FOCUS_INTRO_KEY = 'vas_hub_intro_3lists_';
+function maybeShowFocusIntro(){
+  if(!state.currentUserId || state.currentUserRole==='field') return;
+  let seen = null;
+  try{ seen = localStorage.getItem(FOCUS_INTRO_KEY + state.currentUserId); }catch(e){}
+  if(seen) return;
+  showModal(`<div id="focusIntroModal">
+    <div class="modal-head"><h2>שינוי במסך "הפוקוס שלי"</h2></div>
+    <p class="hint" style="margin-top:0">${escapeHtml(state.currentUser||'')}, מהיום המסך מחולק לשלוש רשימות, כדי שיופיע מולך רק מה שבאמת לביצוע היום:</p>
+    <ul class="intro-list">
+      <li><b>1. לביצוע היום</b>רק מה שתלוי בך ואפשר לסגור היום. המטרה: לרוקן את הרשימה הזו עד סוף היום.</li>
+      <li><b>2. ⏳ ממתין למישהו</b>עשית את החלק שלך ועכשיו מחכים למישהו אחר? לוחצים "ממתין…", כותבים למי מחכים ומתי לבדוק שוב. הפריט יורד מהרשימה, לא נגרר מיום ליום, וחוזר לבד בתאריך שקבעת.</li>
+      <li><b>3. 💳 לחיוב</b>עבודות שהסתיימו וממתינות לחשבונית כבר לא מופיעות ברשימת היום. הן מרוכזות ב"חשבונות לשליחה", ובמסך הזה מופיעה רק שורה אחת עם המספר שלהן.</li>
+    </ul>
+    <p class="hint">כלל אצבע: פריט שנשאר ברשימה יותר מיום — או שסוגרים אותו, או שמעבירים ל"ממתין" עם תאריך.</p>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="focusIntroOk" onclick="try{localStorage.setItem(FOCUS_INTRO_KEY + state.currentUserId, todayStr());}catch(e){} closeModal(); setView('today');">הבנתי</button>
+    </div>
+  </div>`);
+}
 /* "next step" buttons for any open item in lists/tables/cards: [בטיפול] (when still todo) + [✓ <done label>] */
 function nextStepBtnsHtml(it){
   if(!isOpenStatus(it) || !visibleItemsForRole([it]).length) return '';
@@ -3003,6 +3122,7 @@ function nextStepBtnsHtml(it){
   return `<span class="ns-btns" onclick="event.stopPropagation()">
     ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
     <button type="button" class="btn btn-sm btn-done" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(doneLbl)}</button>
+    ${waitBtnHtml(it)}
   </span>`;
 }
 /* "נסגר היום" — what was closed today stays visible at the bottom of its list; from tomorrow it lives only in the archive */
@@ -3311,6 +3431,7 @@ function notePurchaseSnapshot(isLogin){
       for "ראיתי", nudges). Critical rows the briefing already listed are not repeated right after it. */
 function showLoginPopups(){
   lastCriticalPopupAt = 0; skipCriticalInAttention = false;
+  whenModalFree(maybeShowFocusIntro);
   whenModalFree(maybeShowMorningBriefing);
   whenModalFree(maybeShowPurchaseAckPopup);
 }
@@ -3329,7 +3450,7 @@ let nudgeSeenKeys = null;  // `${id}|${nudge.at}` already announced to this user
 let nudgeAckIds = [];      // nudge rows listed in the attention popup currently shown
 let lastWhatsAppUrl = '';
 
-function nudgeActive(it){ return !!(it && it.nudge && it.nudge.at && !it.nudge.ackAt && isOpenStatus(it)); }
+function nudgeActive(it){ return !!(it && it.nudge && it.nudge.at && !it.nudge.ackAt && isOpenStatus(it) && !isWaiting(it)); }
 function nudgeKey(it){ return it.id+'|'+((it.nudge && it.nudge.at) || ''); }
 function myActiveNudges(){
   if(!state.currentUser) return [];
@@ -4204,6 +4325,7 @@ function cardHtml(it){
   if(hasAttachment(it)) meta.push('<span>📎</span>');
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
+  { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(rolled) chips.push(rolledChipHtml(it));
   if(late) chips.push(`<span class="badge b-late">באיחור ${daysLateText(it)}</span>`);
@@ -4227,6 +4349,7 @@ function compactCardHtml(it){
   const late = isLateByDue(it);
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
+  { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(late) chips.push(`<span class="badge b-late">באיחור ${daysLateText(it)}</span>`);
   else if((it.rolloverCount||0)>=3) chips.push(rolledChipHtml(it));
@@ -4242,6 +4365,7 @@ function compactCardHtml(it){
     ${open?`<div class="cc-actions">
       <button type="button" class="btn btn-sm" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
       ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
+      ${waitBtnHtml(it)}
     </div>`:''}
   </div>`;
 }
