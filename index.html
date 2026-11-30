@@ -723,6 +723,13 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .wl-card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px;}
 .wl-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
 .wl-site{font-size:16px; font-weight:600;}
+.wl-headmain{display:flex; gap:12px; align-items:flex-start; min-width:0;}
+.wl-id{flex:0 0 auto; text-align:center; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:6px 10px; line-height:1.2;}
+.wl-id b{display:block; font-family:var(--mono); font-size:18px; font-weight:700; letter-spacing:.5px; direction:ltr;}
+.wl-id span{display:block; font-size:11.5px; color:var(--text-dim); white-space:nowrap; direction:ltr;}
+.wlref{display:inline-block; font-size:12px; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:2px 8px; margin:1px 0;}
+.wlref b{font-family:var(--mono); direction:ltr; unicode-bidi:isolate;}
+.wlref-cell{white-space:nowrap;}
 .wl-total{font-size:22px; font-weight:600; text-align:center; line-height:1.1; color:var(--accent);}
 .wl-total span{display:block; font-size:11px; font-weight:400; color:var(--text-faint);}
 .wl-sec{font-size:12px; color:var(--text-faint); margin:14px 0 4px;}
@@ -2362,7 +2369,7 @@ function vasBillDetailHtml(it){
   const st = it.vasBillPending ? '<span class="ack-wait">ממתין לעדכון באפליקציית השטח</span>'
     : it.vasBillState==='billed' ? '<span class="ack-flag">חויב באפליקציית השטח</span>'
     : it.vasBillState==='none' ? '<span class="muted">ללא חיוב באפליקציית השטח</span>' : '<span class="muted">ממתין לחיוב באפליקציית השטח</span>';
-  return `<div class="vasapp-badge" id="vasBillInfo"><span class="vb-icon">${ICON_LINK}</span><span>📱 מאפליקציית השטח · ${kind}${it.vasClosedBy?` · בוצע ע״י <b>${escapeHtml(it.vasClosedBy)}</b>`:''}${it.vasClosedAt?` · ${heDate(it.vasClosedAt)}`:''}</span><span>${st}</span></div>`;
+  return `<div class="vasapp-badge" id="vasBillInfo"><span class="vb-icon">${ICON_LINK}</span><span>📱 מאפליקציית השטח · ${kind}${it.vasClosedBy?` · בוצע ע״י <b>${escapeHtml(it.vasClosedBy)}</b>`:''}${it.vasClosedAt?` · ${heDate(it.vasClosedAt)}`:''}</span>${vasBillLogChipsHtml(it)}<span>${st}</span></div>`;
 }
 function vasBillBannerHtml(){
   if(!isOfficeRole() || !window.__vasapp) return '';
@@ -2521,7 +2528,7 @@ function startWlogSync(){
       wlogs = qs.docs.map(d=>d.data()).filter(l=>l && l.date);
       wlogLoaded = true; wlogErr = '';
       updateWlogBadge();
-      if(currentView==='worklogs') render();
+      if(currentView==='worklogs' || currentView==='invoices') render();
     }, err=>{
       wlogErr = (err && err.code) || 'error'; wlogLoaded = true;
       console.error('worklogs snapshot error', err);
@@ -2564,6 +2571,48 @@ function wlogHours(l){
 }
 function wlogStatus(l){ const s = l.review && l.review.status; return s==='approved' || s==='rejected' ? s : 'pending'; }
 function wlogFmtDate(d){ if(!d) return ''; const [y,m,day] = d.split('-'); return `${day}/${m}/${y}`; }
+function wlogShortDate(d){ if(!d) return ''; const [y,m,day] = d.split('-'); return `${day}.${m}.${y.slice(2)}`; }
+/* ---- יומני העבודה של עבודה שהסתיימה (פריט "לחיוב" מאפליקציית השטח) ----
+   באפליקציית השטח אין קישור ישיר בין משימה/קריאה ליומן, ולכן השיוך הוא לפי אתר + תאריך:
+   יומן מאותו יום שבו העבודה נסגרה (או מתאריך שכתוב בכותרת, למשל "16.11 — יום עבודה צוות"),
+   באותו פרויקט (משימה) או באתר/סניף עם אותו שם (קריאת שירות). יומן כללי בלי שם סניף לא משויך. */
+const WL_NAME_STOP = new Set(['מקס','סטוק','טוק','ביג','בעמ','בע"מ','בע״מ','סניף','חנות']);
+function wlNameTokens(s){
+  return String(s||'').replace(/[()\[\]\-–—,.:;\/'׳]/g,' ').split(/\s+/).map(t=>t.trim()).filter(t=>t.length>=2 && !WL_NAME_STOP.has(t) && !WL_NAME_STOP.has(t.replace(/["״]/g,'')));
+}
+function wlNameMatch(a, b){
+  const A = new Set(wlNameTokens(a)), B = new Set(wlNameTokens(b));
+  if(!A.size || !B.size) return false;
+  const [small, big] = A.size<=B.size ? [A,B] : [B,A];
+  for(const t of small) if(!big.has(t)) return false;
+  return true;
+}
+function vasBillLogs(it){
+  if(!it || it.source!=='vasapp' || !wlogs.length) return [];
+  const x = vasBillData ? vasFind(vasBillData, it.vasKind, it.vasId) : null;
+  const closed = String(it.vasClosedAt || (x && (x.closedAt||x.updatedAt)) || '').slice(0,10);
+  const days = new Set();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(closed)) days.add(closed);
+  const year = closed ? closed.slice(0,4) : String(new Date().getFullYear());
+  const title = String(it.title||'').replace(/^לחיוב:\s*/,'');
+  (title.match(/(?:^|[^\d.])(\d{1,2})\.(\d{1,2})(?![\d.])/g)||[]).forEach(m=>{
+    const r = /(\d{1,2})\.(\d{1,2})$/.exec(m); if(!r) return;
+    const dd = +r[1], mm = +r[2];
+    if(dd>=1 && dd<=31 && mm>=1 && mm<=12) days.add(`${year}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`);
+  });
+  if(!days.size) return [];
+  const names = [it.client, x && x.customer, x && x.branch, x && x.client].filter(Boolean);
+  const projId = it.vasKind==='task' && x ? (x.projectId||'') : '';
+  return wlogs.filter(l=>{
+    if(!days.has(l.date)) return false;
+    if(projId && l.projectId===projId) return true;
+    const site = wlogSiteName(l);
+    return names.some(n=>wlNameMatch(n, site));
+  }).sort((a,b)=>(a.number||0)-(b.number||0));
+}
+function vasBillLogChipsHtml(it, sep){
+  return vasBillLogs(it).map(l=>`<span class="wlref" title="יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)}">יומן <b>${wlogNum(l.number)}</b> · ${escapeHtml(wlogShortDate(l.date))}</span>`).join(sep||' ');
+}
 async function wlogSetReview(id, status){
   const l = wlogs.find(x=>x.id===id); if(!l || !isOfficeRole() || !window.__vasapp) return;
   let note = '';
@@ -2718,8 +2767,11 @@ function wlogCardHtml(l){
   if(l.media && l.media.length) marks.push(l.media.length + ' תמונות');
   return `<div class="wl-card">
     <div class="wl-head">
-      <div><div class="wl-site">${escapeHtml(wlogSiteName(l))}</div>
-        <div class="muted">יומן ${wlogNum(l.number)} · מילא/ה ${escapeHtml(l.createdByName||'')}${l.site&&l.site.client?' · '+escapeHtml(l.site.client):''}</div></div>
+      <div class="wl-headmain">
+        <div class="wl-id" title="מספר היומן ותאריך היומן"><b>${wlogNum(l.number)}</b><span>${escapeHtml(wlogShortDate(l.date))}</span></div>
+        <div><div class="wl-site">${escapeHtml(wlogSiteName(l))}</div>
+        <div class="muted">מילא/ה ${escapeHtml(l.createdByName||'')}${l.site&&l.site.client?' · '+escapeHtml(l.site.client):''}</div></div>
+      </div>
       <div class="wl-total">${wlogHours(l)}<span>שעות</span></div>
     </div>
     <div class="wl-sec">עבודה שבוצעה</div>
@@ -2728,7 +2780,7 @@ function wlogCardHtml(l){
     <table class="wl-table">${crew}</table>
     ${l.clientNotes?`<div class="wl-sec">הערות המזמין</div><div>${escapeHtml(l.clientNotes)}</div>`:''}
     ${l.companyNotes?`<div class="wl-sec">הערות החברה</div><div>${escapeHtml(l.companyNotes)}</div>`:''}
-    <div class="wl-foot muted">${wlogAllPending?escapeHtml(wlogFmtDate(l.date))+' · ':''}${marks.join(' · ')}</div>
+    <div class="wl-foot muted">${marks.join(' · ')}</div>
     ${wlogReviewHtml(l)}
   </div>`;
 }
@@ -4138,6 +4190,7 @@ function cardHtml(it){
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(rolled) chips.push(rolledChipHtml(it));
   if(late) chips.push(`<span class="badge b-late">באיחור ${daysLateText(it)}</span>`);
+  if(it.source==='vasapp'){ const lc = vasBillLogChipsHtml(it); if(lc) chips.unshift(lc); }
   if(it.source==='vasapp') chips.push('<span class="badge b-plain vasbill-chip">📱 מאפליקציית השטח</span>');
   if(it.type==='purchase'){ const a = purchaseAckHtml(it); if(a) chips.push(a); }
   return `<div class="card type-${it.type} ${rolled?'overdue':''} ${late?'due-late':''} ${crit?'crit':''}" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
@@ -4360,11 +4413,13 @@ function tableViewItems(type){
   return items.sort((a,b)=> (priorityRank(a)-priorityRank(b)) || ((b.rolloverCount||0) - (a.rolloverCount||0)));
 }
 function invoiceRowsTableHtml(items){
+  const showLog = items.some(i=>i.source==='vasapp');
   let html = `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
-    <th>כותרת</th><th>לקוח</th><th>סכום</th><th>סטטוס</th><th>אחראי</th><th>תאריך יעד</th><th>ימי עיכוב</th><th>פעולה</th>
+    ${showLog?'<th>יומן עבודה</th><th>תאריך סיום</th>':''}<th>כותרת</th><th>לקוח</th><th>סכום</th><th>סטטוס</th><th>אחראי</th><th>תאריך יעד</th><th>ימי עיכוב</th><th>פעולה</th>
   </tr></thead><tbody>`;
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
+      ${showLog?`<td class="wlref-cell">${vasBillLogChipsHtml(it,'<br>')||'<span class="muted">—</span>'}</td><td class="wlref-cell">${it.vasClosedAt?escapeHtml(wlogShortDate(String(it.vasClosedAt).slice(0,10))):'—'}</td>`:''}
       <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       <td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>
@@ -4386,6 +4441,7 @@ function renderTableView(type){
   html += `<div class="filterbar">
     <button class="btn btn-sm" onclick="openNew('${type}')">+ ${isInv?'חשבון חדש':'הצעת מחיר חדשה'}</button>
     <span class="chip" style="cursor:default">סגורים בארכיון: ${closedCount}</span>
+    ${isInv && vasCount?`<button class="btn btn-sm" onclick="printBillChecklist()">🖨 רשימת בדיקה לחיוב (${vasCount})</button>`:''}
     ${isInv?`<div class="chip ${invoiceSourceFilter==='vasapp'?'active':''}" id="invSrcChip" onclick="invoiceSourceFilter = invoiceSourceFilter==='vasapp'?'all':'vasapp'; render();">📱 מאפליקציית השטח (${vasCount})</div>`:''}
     <span style="margin-inline-start:auto">${viewToggleHtml(type)}</span>
   </div>`;
@@ -7347,6 +7403,40 @@ function buildViewPrintHtml(){
     body = `<div class="pcontent">${printContentCloneHtml(view)}</div>`;
   }
   return printDocumentHtml(`${title} — VAS — ${new Date().toLocaleDateString('he-IL')}`, printHeaderHtml({ title, sub, filters, count }) + body);
+}
+/* רשימת בדיקה מודפסת: עבודות שהסתיימו וממתינות לחיוב — עם מספר ותאריך יומן העבודה בצד */
+function printBillChecklist(){
+  if(!state.currentUserId || !isOfficeRole()) return false;
+  const items = state.items.filter(i=>i.type==='invoice' && i.source==='vasapp' && isOpenStatus(i))
+    .sort((a,b)=>String(a.vasClosedAt||'').localeCompare(String(b.vasClosedAt||'')));
+  if(!items.length){ showToast('אין עבודות שממתינות לחיוב'); return false; }
+  const sub = it=>String(it.desc||'').split('\n').filter(r=>/^(דיווח ביצוע|פירוט ביצוע|כמות|כמות שבוצעה):/.test(r)).map(r=>r.replace(/^(דיווח ביצוע|פירוט ביצוע):\s*/,'')).join('\n');
+  const rows = items.map((it,i)=>{
+    const logs = vasBillLogs(it);
+    const s2 = sub(it);
+    return `<tr>
+      <td class="c">${i+1}</td>
+      <td class="lg">${logs.length ? logs.map(l=>`<b>${wlogNum(l.number)}</b><span class="sub">${escapeHtml(wlogShortDate(l.date))}</span>`).join('') : '—'}</td>
+      <td>${escapeHtml(it.client||'—')}</td>
+      <td>${escapeHtml(String(it.title||'').replace(/^לחיוב:\s*/,''))}${s2?`<span class="sub">${escapeHtml(s2)}</span>`:''}</td>
+      <td class="c nowrap">${it.vasClosedAt?escapeHtml(wlogShortDate(String(it.vasClosedAt).slice(0,10))):'—'}</td>
+      <td class="c">${escapeHtml(it.vasClosedBy||'—')}</td>
+      <td class="c box">☐</td><td class="c box">☐</td><td class="inv"></td>
+    </tr>`;
+  }).join('');
+  const body = `<header class="ph">
+      <h1 class="ph-title">VAS — עבודות שהסתיימו וממתינות לחיוב (${items.length})</h1>
+      <div class="ph-sub">רשימת בדיקה מול יש חשבונית · הופק ${escapeHtml(nowTs())} · לכל שורה: הופקה חשבונית ← "✓ חויב" במערכת (עם מספר חשבונית); לא לחיוב (אחריות/כלול בחוזה) ← "ללא חיוב"</div>
+    </header>
+    <table class="pt bc"><thead><tr><th>#</th><th>יומן עבודה<br>מס׳ · תאריך</th><th>לקוח / סניף</th><th>מה בוצע</th><th>תאריך סיום</th><th>בוצע ע״י</th><th>חויב</th><th>ללא חיוב</th><th>מס׳ חשבונית</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="bc-note">עמודת "יומן עבודה": היומן שמולא באפליקציית השטח באותו אתר ובאותו יום שבו העבודה נסגרה. "—" = לא נמצא יומן תואם.</p>`;
+  const css = `@page{ size:A4 landscape; margin:10mm; }
+    .bc td.c, .bc th{ text-align:center; } .bc td{ vertical-align:middle; }
+    .bc td.lg{ text-align:center; white-space:nowrap; width:74px; } .bc td.lg b{ font-family:'IBM Plex Mono',Consolas,monospace; font-size:11.5pt; display:block; direction:ltr; }
+    .bc td.box{ font-size:14pt; width:52px; } .bc td.inv{ width:110px; }
+    .bc-note{ font-size:9pt; color:#444; margin-top:8px; }`;
+  printViaIframe(printDocumentHtml(`עבודות לחיוב — VAS — ${new Date().toLocaleDateString('he-IL')}`, body, css));
+  return true;
 }
 function printCurrentView(){
   if(!state.currentUserId) return false;
