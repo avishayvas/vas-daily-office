@@ -1,5 +1,5 @@
 // מרכז המשימות — Service Worker: רשת קודם (עדכונים מופיעים מיד), עותק אחרון רק אם אין קליטה
-const CACHE = 'vas-hub-v6';
+const CACHE = 'vas-hub-v7';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Firebase / Google — תמיד ישיר, בלי מטמון
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => { // בלי מטמון הדפדפן — גרסה חדשה מופיעה ברענון הראשון
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
