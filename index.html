@@ -730,6 +730,14 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .wlref{display:inline-block; font-size:12px; white-space:nowrap; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:2px 8px; margin:1px 0;}
 .wlref b{font-family:var(--mono); direction:ltr; unicode-bidi:isolate;}
 .wlref-cell{white-space:nowrap;}
+.sc-urg{font-size:12px; font-weight:600; padding:2px 9px; border-radius:20px; background:var(--panel2); color:var(--text-dim); white-space:nowrap;}
+.sc-urg.u-hot{background:var(--red-soft); color:var(--red);}
+.sc-urg.u-high{background:var(--amber-soft); color:var(--amber);}
+.sc-crew{display:flex; flex-wrap:wrap; gap:6px;}
+.sc-crew label{display:inline-flex; align-items:center; gap:5px; font-size:13px; border:1px solid var(--line); border-radius:20px; padding:4px 10px; cursor:pointer; color:var(--text);}
+.sc-crew input{width:auto;}
+.sc-sum{border:1px solid var(--line); border-radius:10px; padding:10px 12px; line-height:1.7; margin-bottom:6px;}
+.sc-search{max-width:240px;}
 .wait-row{display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--line-soft); cursor:pointer;}
 .wait-row:last-child{border-bottom:0;}
 .wait-row .wr-title{flex:1; min-width:0;}
@@ -794,6 +802,10 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
       <div class="navitem" data-view="teamtrack" data-roles="manager" onclick="setView('teamtrack'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--green)"></span>מעקב צוות</span>
         <span class="navbadge" id="nb-teamtrack">0</span>
+      </div>
+      <div class="navitem" data-view="calls" data-roles="manager,office" onclick="setView('calls'); closeMobileSidebar();">
+        <span class="label"><span class="dot" style="background:var(--teal)"></span>קריאות שירות</span>
+        <span class="navbadge" id="nb-calls">0</span>
       </div>
       <div class="navitem" data-view="worklogs" data-roles="manager,office" onclick="setView('worklogs'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--blue)"></span>יומני עבודה</span>
@@ -1739,7 +1751,7 @@ async function submitChangePassword(ev){
 }
 
 /* ---------- role gating ---------- */
-const ROLE_GATED_VIEWS = ['worklogs','teamtrack','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
+const ROLE_GATED_VIEWS = ['calls','worklogs','teamtrack','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
 function applyRoleVisibility(){
   document.querySelectorAll('[data-roles]').forEach(el=>{
     const roles = el.getAttribute('data-roles').split(',').map(s=>s.trim());
@@ -1823,6 +1835,7 @@ function startVasAppSync(){
       vasAppFirstSnap = true;
       applyVasAppSnapshotToHub();
       try{ onVasAppBillingSnapshot(data); }catch(e){ console.error('vas-app billing sync failed', e); } // "לחיוב לקוח" import (additive)
+      try{ updateCallsBadge(); if(currentView==='calls' && !document.getElementById('callModal')) render(); }catch(e){}
       // keep an open detail modal's live badge in sync without the office re-opening it
       if(currentDetailItemId){
         const it = state.items.find(i=>i.id===currentDetailItemId);
@@ -2484,6 +2497,7 @@ function render(){
   const titles = {
     today:['הפוקוס שלי', new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'})],
     board:['לוח משימות', 'כל המשימות הפתוחות לפי סטטוס'],
+    calls:['קריאות שירות', 'פתיחה, תזמון ושיבוץ מהמשרד — הקריאה עוברת ישר לאפליקציית השטח'],
     worklogs:['יומני עבודה', 'כל יומן שעובד ממלא באפליקציית השטח — לפי יום עבודה'],
     teamtrack:['מעקב צוות', 'מה כל אחד סגר, מה פתוח ומה באיחור — במבט אחד'],
     purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים — מהבקשה ועד שהסחורה מתקבלת'],
@@ -2505,6 +2519,7 @@ function render(){
   if(currentView==='today') c.innerHTML = renderTodayView();
   else if(currentView==='board') c.innerHTML = renderBoardView();
   else if(currentView==='teamtrack') c.innerHTML = renderTeamTrackView();
+  else if(currentView==='calls') c.innerHTML = renderCallsView();
   else if(currentView==='worklogs') c.innerHTML = renderWorklogsView();
   else if(currentView==='purchases') c.innerHTML = renderPurchasesView() + closedTodayFoldHtml(['purchase']);
   else if(currentView==='invoices') c.innerHTML = renderTableView('invoice') + closedTodayFoldHtml(['invoice']);
@@ -2853,7 +2868,204 @@ function renderWorklogsView(){
   return html;
 }
 
+
+/* ============================= קריאות שירות (מהמשרד → אפליקציית השטח) =============================
+   הקריאות עצמן חיות באפליקציית השטח (vas/punch → calls). כאן רואים אותן חי (אותו snapshot של vasBillData),
+   פותחים קריאה חדשה, ומעדכנים פירוט / תאריך מתוכנן / שיבוץ. כל כתיבה היא טרנזקציה שמעדכנת רק את הקריאה
+   הבודדת במערך calls (כמו עדכון החיוב), כך שלא דורסים שינוי שנעשה באפליקציה באותו רגע.
+   שדות שנוספו לקריאה מכאן: schedDate (תאריך מתוכנן) ו-crew (עובדים נוספים מעבר לטכנאי האחראי). */
+const SC_URGENCIES = ['דחוף','גבוה','רגיל','נמוך'];
+const SC_STATUSES = ['חדשה','שובצה','בטיפול','המשך טיפול','נסגרה'];
+let scFilter = 'open', scSearch = '';
+function scCalls(){ return (vasBillData && vasBillData.calls) || []; }
+function scTeam(){ return (vasAppCache.team||[]).map(m=>typeof m==='string' ? m : (m && m.name)).filter(Boolean); }
+function scOpen(c){ return c && c.status!=='נסגרה'; }
+function scCrewText(c){ return [c.technician].concat(Array.isArray(c.crew)?c.crew:[]).filter(Boolean).join(', '); }
+function updateCallsBadge(){
+  const el = document.getElementById('nb-calls'); if(!el) return;
+  const open = scCalls().filter(scOpen);
+  const unassigned = open.filter(c=>!c.technician).length;
+  el.textContent = open.length; el.classList.toggle('warn', unassigned>0);
+}
+function scWrite(mutator){
+  if(!vasBillCanWrite()) return Promise.reject(new Error('not-connected'));
+  const { db, doc, runTransaction } = window.__vasapp;
+  const ref = doc(db, 'vas', 'punch');
+  return runTransaction(db, async tx=>{
+    const snap = await tx.get(ref);
+    if(!snap.exists()) throw new Error('vas/punch doc missing');
+    const calls = ((snap.data()||{}).calls || []).slice();
+    const res = mutator(calls);
+    if(res === false) return false;
+    tx.update(ref, { calls });
+    return res;
+  });
+}
+function scSiteOptions(){
+  const set = new Set();
+  (vasAppCache.projects||[]).forEach(p=>{ if(p && p.name) set.add(p.name); });
+  scCalls().forEach(c=>{ if(c && c.customer) set.add(c.customer); });
+  return Array.from(set).sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<option value="${escapeAttr(n)}">`).join('');
+}
+function openCallDialog(id){
+  if(!isOfficeRole()) return;
+  if(!vasBillCanWrite()){ showToast('צריך להתחבר לאפליקציית השטח כדי לפתוח קריאות'); return; }
+  const c = id ? scCalls().find(x=>x.id===id) : null;
+  if(id && !c){ showToast('הקריאה לא נמצאה'); return; }
+  const f = c || { customer:'', desc:'', notes:'', phone:'', technician:'', crew:[], urgency:'רגיל', status:'חדשה', schedDate:'' };
+  const crew = Array.isArray(f.crew) ? f.crew : [];
+  const team = scTeam();
+  currentDetailItemId = null;
+  showModal(`<div id="callModal" data-id="${escapeAttr(id||'')}">
+    <div class="modal-head"><h2>${c?'עריכת קריאת שירות':'קריאת שירות חדשה'}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <label class="field"><b>לקוח / אתר *</b><input type="text" id="sc_customer" maxlength="120" list="sc_sites" value="${escapeAttr(f.customer||'')}" placeholder="למשל: מקס סטוק עפולה"></label>
+    <datalist id="sc_sites">${scSiteOptions()}</datalist>
+    <label class="field"><b>תיאור התקלה / העבודה *</b><textarea id="sc_desc" rows="2" maxlength="600" placeholder="למשל: מצלמה 4 לא מקליטה">${escapeHtml(f.desc||'')}</textarea></label>
+    <label class="field"><b>פירוט העבודה לטכנאי</b><textarea id="sc_notes" rows="3" maxlength="1500" placeholder="מה צריך לבצע, ציוד להביא, עם מי לתאם באתר…">${escapeHtml(f.notes||'')}</textarea></label>
+    <div class="row2">
+      <label class="field"><b>טלפון איש קשר</b><input type="text" id="sc_phone" maxlength="30" dir="ltr" value="${escapeAttr(f.phone||'')}"></label>
+      <label class="field"><b>דחיפות</b><select id="sc_urg">${SC_URGENCIES.map(u=>`<option${(f.urgency||'רגיל')===u?' selected':''}>${u}</option>`).join('')}</select></label>
+    </div>
+    <div class="row2">
+      <label class="field"><b>תאריך מתוכנן לביצוע</b><input type="date" id="sc_date" value="${escapeAttr(f.schedDate||'')}"></label>
+      <label class="field"><b>טכנאי אחראי</b><select id="sc_tech"><option value="">— לא שובץ —</option>${team.map(n=>`<option value="${escapeAttr(n)}"${f.technician===n?' selected':''}>${escapeHtml(n)}</option>`).join('')}${f.technician && !team.includes(f.technician)?`<option value="${escapeAttr(f.technician)}" selected>${escapeHtml(f.technician)}</option>`:''}</select></label>
+    </div>
+    <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">עובדים נוספים בצוות</b>
+      <div class="sc-crew" id="sc_crew">${team.map(n=>`<label><input type="checkbox" value="${escapeAttr(n)}"${crew.includes(n)?' checked':''}>${escapeHtml(n)}</label>`).join('') || '<span class="muted">אין רשימת צוות מאפליקציית השטח</span>'}</div>
+    </div>
+    ${c?`<label class="field"><b>סטטוס</b><select id="sc_status">${SC_STATUSES.map(st=>`<option${f.status===st?' selected':''}>${st}</option>`).join('')}</select></label>`:''}
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="scSaveBtn" onclick="submitCallDialog()">${c?'שמירה ועדכון באפליקציה':'המשך לאישור'}</button>
+      <button type="button" class="btn" onclick="closeModal()">ביטול</button>
+    </div>
+  </div>`);
+  setTimeout(()=>{ const el = document.getElementById('sc_customer'); if(el && !c) try{ el.focus(); }catch(e){} }, 30);
+}
+function scReadForm(){
+  const v = id=>((document.getElementById(id)||{}).value||'').trim();
+  const tech = v('sc_tech');
+  const crew = Array.from(document.querySelectorAll('#sc_crew input:checked')).map(x=>x.value).filter(n=>n && n!==tech);
+  return { customer:v('sc_customer'), desc:v('sc_desc'), notes:v('sc_notes'), phone:v('sc_phone'), urgency:v('sc_urg')||'רגיל',
+    schedDate:v('sc_date'), technician:tech, crew, status: document.getElementById('sc_status') ? v('sc_status') : '' };
+}
+function submitCallDialog(){
+  const box = document.getElementById('callModal'); if(!box) return;
+  const id = box.getAttribute('data-id') || '';
+  const f = scReadForm();
+  if(!f.customer || !f.desc){ showToast('חסרים לקוח או תיאור'); return; }
+  if(id){ saveCallEdit(id, f); return; }
+  // קריאה חדשה: מסך אישור לפני שהיא עוברת לאפליקציית השטח
+  window.__scDraft = f;
+  const line = (k,val)=>val ? `<div><span class="muted">${k}:</span> ${escapeHtml(val)}</div>` : '';
+  showModal(`<div id="callConfirmModal">
+    <div class="modal-head"><h2>אישור קריאת שירות</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <p class="hint" style="margin-top:0">אחרי האישור הקריאה נפתחת באפליקציית השטח${f.technician?` ומופיעה אצל ${escapeHtml(f.technician)}`:''}.</p>
+    <div class="sc-sum">
+      ${line('לקוח / אתר', f.customer)}${line('תיאור', f.desc)}${line('פירוט העבודה', f.notes)}${line('טלפון', f.phone)}${line('דחיפות', f.urgency)}
+      ${line('תאריך מתוכנן', f.schedDate ? printFmtDate(f.schedDate) : 'לא נקבע')}${line('טכנאי אחראי', f.technician || 'לא שובץ')}${line('עובדים נוספים', f.crew.join(', '))}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="scConfirmBtn" onclick="confirmNewCall()">אישור ושליחה לאפליקציה</button>
+      <button type="button" class="btn" onclick="closeModal()">ביטול</button>
+    </div>
+  </div>`);
+}
+function scNowTime(){ const d = new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function confirmNewCall(){
+  const f = window.__scDraft; if(!f) return;
+  const btn = document.getElementById('scConfirmBtn'); if(btn){ btn.disabled = true; btn.textContent = 'שולח…'; }
+  const by = state.currentUser || '';
+  const call = {
+    id: 'hc' + Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    customer: f.customer, desc: f.desc, phone: f.phone, technician: f.technician, crew: f.crew,
+    urgency: f.urgency, status: f.technician ? 'שובצה' : 'חדשה', notes: f.notes, schedDate: f.schedDate,
+    created: todayStr(), createdTime: scNowTime(), createdBy: by, updatedBy: by, updatedAt: todayStr(), source: 'hub',
+  };
+  scWrite(calls=>{ calls.unshift(call); return true; }).then(()=>{
+    window.__scDraft = null;
+    closeModal(); showToast('הקריאה נפתחה באפליקציית השטח ✓');
+  }).catch(e=>{
+    console.error('service call create failed', e);
+    if(btn){ btn.disabled = false; btn.textContent = 'אישור ושליחה לאפליקציה'; }
+    showToast(e && e.code==='permission-denied' ? '❌ למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'השליחה לאפליקציה נכשלה — נסו שוב');
+  });
+}
+function saveCallEdit(id, f){
+  const btn = document.getElementById('scSaveBtn'); if(btn){ btn.disabled = true; btn.textContent = 'שומר…'; }
+  const by = state.currentUser || '';
+  scWrite(calls=>{
+    const idx = calls.findIndex(x=>x && x.id===id);
+    if(idx===-1) return false;
+    const c = { ...calls[idx] };
+    Object.assign(c, { customer:f.customer, desc:f.desc, notes:f.notes, phone:f.phone, urgency:f.urgency, schedDate:f.schedDate, technician:f.technician, crew:f.crew });
+    let st = f.status || c.status || 'חדשה';
+    if(st==='חדשה' && f.technician) st = 'שובצה'; // שובץ טכנאי → הקריאה כבר לא "חדשה"
+    c.status = st;
+    if(st==='נסגרה'){ if(!c.closedBy){ c.closedBy = by; c.closedAt = todayStr(); c.closedTime = scNowTime(); } }
+    else { c.closedBy = ''; c.closedAt = ''; }
+    c.updatedBy = by; c.updatedAt = todayStr();
+    calls[idx] = c;
+    return true;
+  }).then(ok=>{
+    closeModal();
+    showToast(ok ? 'הקריאה עודכנה באפליקציית השטח ✓' : 'הקריאה כבר לא קיימת באפליקציית השטח');
+  }).catch(e=>{
+    console.error('service call update failed', e);
+    if(btn){ btn.disabled = false; btn.textContent = 'שמירה ועדכון באפליקציה'; }
+    showToast(e && e.code==='permission-denied' ? '❌ למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'העדכון נכשל — נסו שוב');
+  });
+}
+function renderCallsView(){
+  if(!window.__vasapp || !vasAppReadyUser){
+    return `<div class="empty"><div class="big">🔌</div>קריאות השירות מנוהלות מול אפליקציית השטח, וצריך להתחבר אליה פעם אחת מהמחשב הזה.<br><br>
+      <button class="btn btn-primary" onclick="openVasAppLoginDialog()">התחברות לאפליקציית השטח</button></div>`;
+  }
+  if(!vasBillData) return `<div class="empty">טוען קריאות…</div>`;
+  const all = scCalls().filter(c=>c && c.id);
+  const today = todayStr();
+  const open = all.filter(scOpen);
+  const groups = {
+    open: open,
+    unassigned: open.filter(c=>!c.technician),
+    unscheduled: open.filter(c=>!c.schedDate),
+    today: open.filter(c=>c.schedDate && c.schedDate<=today),
+    closed: all.filter(c=>!scOpen(c)),
+  };
+  const q = scSearch.trim();
+  let list = (groups[scFilter] || open).filter(c=>!q || [c.customer,c.desc,c.notes,c.phone,scCrewText(c)].join(' ').includes(q));
+  const UO = { 'דחוף':0, 'גבוה':1, 'רגיל':2, 'נמוך':3 };
+  list = list.slice().sort((a,b)=> scFilter==='closed'
+    ? String(b.closedAt||b.updatedAt||'').localeCompare(String(a.closedAt||a.updatedAt||''))
+    : ((a.schedDate||'9999').localeCompare(b.schedDate||'9999') || (UO[a.urgency]??9)-(UO[b.urgency]??9) || String(b.created||'').localeCompare(String(a.created||''))));
+  const chip = (k,label)=>`<div class="chip ${scFilter===k?'active':''}" onclick="scFilter='${k}';render()">${label} · ${groups[k].length}</div>`;
+  let html = `<div class="filterbar">
+      <button class="btn btn-sm btn-primary" onclick="openCallDialog()">+ קריאת שירות חדשה</button>
+      ${chip('open','פתוחות')}${chip('unassigned','לא שובצו')}${chip('unscheduled','בלי תאריך')}${chip('today','להיום / באיחור')}${chip('closed','סגורות')}
+      <input type="text" class="sc-search" style="margin-inline-start:auto" placeholder="חיפוש לקוח, תקלה, טכנאי…" value="${escapeAttr(scSearch)}" onchange="scSearch=this.value;render()">
+    </div>`;
+  if(!list.length) return html + emptyState('אין קריאות בסינון הזה', 'אפשר לפתוח קריאה חדשה מהכפתור למעלה.');
+  html += `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
+    <th>לקוח / אתר</th><th>תיאור</th><th>דחיפות</th><th>סטטוס</th><th>טכנאי / צוות</th><th>תאריך מתוכנן</th><th>נפתחה</th><th>פעולה</th>
+  </tr></thead><tbody>`;
+  list.forEach(c=>{
+    const late = scOpen(c) && c.schedDate && c.schedDate < today;
+    const ucls = c.urgency==='דחוף' ? 'u-hot' : c.urgency==='גבוה' ? 'u-high' : '';
+    html += `<tr class="rowlink" data-id="${escapeAttr(c.id)}" onclick="openCallDialog('${escapeAttr(c.id)}')">
+      <td><b>${escapeHtml(c.customer||'—')}</b>${c.phone?`<br><span class="muted ltr">${escapeHtml(c.phone)}</span>`:''}</td>
+      <td>${escapeHtml(truncate(String(c.desc||''), 110))}${c.notes?`<br><span class="muted" style="font-size:12px">${escapeHtml(truncate(String(c.notes), 90))}</span>`:''}</td>
+      <td><span class="sc-urg ${ucls}">${escapeHtml(c.urgency||'רגיל')}</span></td>
+      <td><span class="badge b-plain">${escapeHtml(c.status||'')}</span></td>
+      <td>${scCrewText(c) ? escapeHtml(scCrewText(c)) : '<span class="wl-miss">לא שובץ</span>'}</td>
+      <td class="wlref-cell">${c.schedDate ? `${escapeHtml(wlogShortDate(c.schedDate))}${late?' <span class="badge b-late">באיחור</span>':''}` : '<span class="muted">לא נקבע</span>'}</td>
+      <td class="wlref-cell">${c.created?escapeHtml(wlogShortDate(String(c.created).slice(0,10))):'—'}${c.createdBy?`<br><span class="muted" style="font-size:12px">${escapeHtml(c.createdBy)}</span>`:''}</td>
+      <td class="ns-cell"><button type="button" class="btn btn-sm" onclick="event.stopPropagation(); openCallDialog('${escapeAttr(c.id)}')">עריכה / שיבוץ</button></td>
+    </tr>`;
+  });
+  return html + `</tbody></table></div></div>`;
+}
+
 function updateNavBadges(){
+  updateCallsBadge();
   updateWlogBadge();
   const today = todayStr();
   const open = visibleItemsForRole(state.items).filter(i=>i.status==='todo'||i.status==='doing');
