@@ -784,6 +784,16 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .ff-rep{display:block; font-size:12.5px; color:var(--text-dim); margin-top:2px;}
 a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:var(--text-faint);}
 @media (max-width:760px){ .iv-row{grid-template-columns:1fr auto;} .iv-who,.iv-days{display:none;} .cp-cols{grid-template-columns:1fr;} .ff-row{grid-template-columns:1fr auto;} .ff-kind,.ff-who{display:none;} }
+.hrs-ctrl select{width:auto; min-width:170px; flex:0 0 auto;}
+.hrs-ctrl input[type=date], .hrs-ctrl select{padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font:inherit; font-size:13px;}
+.hrs-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+.hrs-table th{font-size:12px; font-weight:500; color:var(--text-faint); text-align:right; padding:6px 8px; border-bottom:1px solid var(--line);}
+.hrs-table td{padding:7px 8px; border-bottom:1px solid var(--line-soft);}
+.hrs-table td.num{font-family:var(--mono); direction:ltr; text-align:right;}
+.hrs-table tr.rowlink{cursor:pointer;} .hrs-table tr.rowlink:hover td{background:var(--panel2);}
+.hrs-bad{color:var(--red); font-weight:600;} .hrs-warn{color:var(--amber); font-weight:600;}
+.hrs-bad-row td{background:var(--red-soft);} .hrs-abs-row td{color:var(--text-dim); background:var(--panel2);}
+.hrs-total td{font-weight:600; border-top:2px solid var(--line); border-bottom:0;}
 .wl-billline{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--panel2); font-size:13px;}
 .wl-billline.wl-b-billed{background:var(--green-soft); color:var(--green);}
 .wl-billline.wl-b-linked{background:var(--panel2);}
@@ -847,6 +857,9 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
       <div class="navitem" data-view="teamtrack" data-roles="manager" onclick="setView('teamtrack'); closeMobileSidebar();">
         <span class="label"><span class="dot" style="background:var(--green)"></span>תמונת מצב</span>
         <span class="navbadge" id="nb-teamtrack">0</span>
+      </div>
+      <div class="navitem" data-view="hours" data-roles="manager,office" onclick="setView('hours'); closeMobileSidebar();">
+        <span class="label"><span class="dot" style="background:var(--accent)"></span>דוח שעות</span>
       </div>
       <a class="navitem navlink" data-roles="manager,office" href="https://avishayvas.github.io/vas-schedule/" target="_blank" rel="noopener">
         <span class="label"><span class="dot" style="background:var(--teal)"></span>לו"ז שבועי</span><span class="navext">↗</span>
@@ -1803,7 +1816,7 @@ async function submitChangePassword(ev){
 }
 
 /* ---------- role gating ---------- */
-const ROLE_GATED_VIEWS = ['calls','worklogs','teamtrack','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
+const ROLE_GATED_VIEWS = ['calls','worklogs','teamtrack','hours','purchases','invoices','quotes','suppliers','stats','reports','team','customers','supplierdir','catalog','company'];
 function applyRoleVisibility(){
   document.querySelectorAll('[data-roles]').forEach(el=>{
     const roles = el.getAttribute('data-roles').split(',').map(s=>s.trim());
@@ -2577,6 +2590,7 @@ function render(){
     calls:['קריאות שירות', 'פתיחה, תזמון ושיבוץ מהמשרד — הקריאה עוברת ישר לאפליקציית השטח'],
     worklogs:['יומני עבודה', 'יומנים שהעובדים מילאו באפליקציית השטח — מצטברים עד שמועברים לחיוב ואז עוברים לארכיון'],
     teamtrack:['תמונת מצב', 'מה נסגר היום, מה נשאר, ומה תקוע ודורש התערבות'],
+    hours:['דוח שעות', 'שעות עבודה של כל טכנאי ושל הצוות, לפי ההחתמות באפליקציית השטח'],
     purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים — מהבקשה ועד שהסחורה מתקבלת'],
     invoices:['חשבונות לשליחה', 'מעקב אחרי חשבונות ללקוחות עד לתשלום'],
     quotes:['הצעות מחיר', 'מעקב אחרי הצעות מחיר עד לתשובה'],
@@ -2596,6 +2610,7 @@ function render(){
   if(currentView==='today') c.innerHTML = renderTodayView();
   else if(currentView==='board') c.innerHTML = renderBoardView();
   else if(currentView==='teamtrack') c.innerHTML = renderTeamTrackView();
+  else if(currentView==='hours') c.innerHTML = renderHoursView();
   else if(currentView==='calls') c.innerHTML = renderCallsView();
   else if(currentView==='worklogs') c.innerHTML = renderWorklogsView();
   else if(currentView==='purchases') c.innerHTML = renderPurchasesView() + closedTodayFoldHtml(['purchase']);
@@ -3477,6 +3492,186 @@ window.vasWeekCheck = function(){
   html += `<div style="margin-top:20px;font-size:13px"><a href="https://avishayvas.github.io/vas-schedule/">פתיחת הלו"ז השבועי</a> · <a href="${HUB_PUBLIC_URL}">מרכז המשימות</a></div></div>`;
   return { subject: `לו"ז שבוע הבא — ${idle.length} עובדים בלי שיבוץ, ${noTech.length+noDate.length} קריאות לא מתוזמנות`, html, ready: !!(schedData && vasBillData) };
 };
+
+/* ============================= דוח שעות (טכנאי / צוות) =============================
+   מקור: אפליקציית השטח — מסמך vas/checkins (התחלת / סיום יום, היעדרויות) + "הגעתי לאתר" / "סיום עבודה באתר"
+   בקריאות ובמשימות. החישוב זהה לדוח ימי העבודה באפליקציה (workdays) — אם משנים כאן, לשנות גם שם. */
+const HOURS_VIEWERS = ['אבישי','הילה','בן בר-גיל','בן'];
+let hrsCheckins = null, hrsLoading = false, hrsErr = '';
+const hrsState = { period:'month', from:'', to:'', who:'' };
+function hrsCanView(){ return isOwnerEmail(state.currentUserId) || HOURS_VIEWERS.includes(state.currentUser); }
+async function hrsLoad(force){
+  if(hrsLoading || (hrsCheckins && !force) || !window.__vasapp || !vasAppReadyUser) return;
+  hrsLoading = true; hrsErr = '';
+  try{
+    const { db, doc, getDoc } = window.__vasapp;
+    const s = await getDoc(doc(db, 'vas', 'checkins'));
+    hrsCheckins = ((s.exists() && s.data().list) || []).concat((vasBillData && vasBillData.checkins) || []);
+  }catch(e){ hrsErr = (e && e.code) || 'error'; console.error('hours load', e); }
+  hrsLoading = false;
+  if(currentView==='hours') render();
+}
+const hrsToMins = t=>{ const [h,m] = String(t||'0:0').split(':').map(Number); return (h||0)*60+(m||0); };
+const hrsFmt = m=>{ m = Math.round(m); return Math.floor(m/60) + ':' + String(m%60).padStart(2,'0'); };
+function hrsRange(){
+  const t = todayStr(), d = new Date(t+'T12:00:00');
+  if(hrsState.period==='month') return { from: t.slice(0,8)+'01', to: t };
+  if(hrsState.period==='prev'){ const a = new Date(d.getFullYear(), d.getMonth()-1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return { from: ymdLocal(a), to: ymdLocal(b) }; }
+  if(hrsState.period==='week') return { from: dateAddDays(t, -d.getDay()), to: t };
+  return { from: hrsState.from || t.slice(0,8)+'01', to: hrsState.to || t };
+}
+function hrsPeople(){
+  return ((vasBillData && vasBillData.team) || []).filter(m=>m && m.name && m.kind!=='קבלן' && !/קבלן/.test(m.role||'')).map(m=>m.name);
+}
+/* אותו אלגוריתם כמו workdays באפליקציה */
+function hrsWorkdays(from, to, person){
+  const by = {};
+  const put = (c, src)=>{
+    if(!c || !c.d || !c.t || c.kind==='absence' || c.d<from || c.d>to || (person && c.by!==person)) return;
+    const k = c.by+'|'+c.d;
+    const day = by[k] = by[k] || { who:c.by, d:c.d, main:[], site:[] };
+    day[src].push(c);
+  };
+  const seen = new Set();
+  (hrsCheckins||[]).forEach(c=>{ if(c && c.id){ if(seen.has(c.id)) return; seen.add(c.id); } put(c, 'main'); });
+  ((vasBillData && vasBillData.tasks) || []).forEach(t=>(t.presence||[]).forEach(p=>put(p, 'site')));
+  ((vasBillData && vasBillData.calls) || []).forEach(c=>(c.presence||[]).forEach(p=>put(p, 'site')));
+  const byT = (a,b)=>(a.t||'').localeCompare(b.t||'');
+  return Object.values(by).map(day=>{
+    if(day.main.length){
+      const ev = day.main.sort(byT);
+      let open = null, mins = 0, missingStart = false;
+      ev.forEach(e=>{
+        if(e.type==='in'){ open = e; }
+        else if(open){ mins += Math.max(0, hrsToMins(e.t)-hrsToMins(open.t)); open = null; }
+        else missingStart = true;
+      });
+      const ins = ev.filter(e=>e.type==='in'), outs = ev.filter(e=>e.type==='out');
+      if(open){
+        const so = day.site.filter(e=>e.type==='out' && (e.t||'')>=(open.t||'')).sort(byT).pop();
+        if(so){ mins += Math.max(0, hrsToMins(so.t)-hrsToMins(open.t)); open = null; outs.push(so); }
+      }
+      return { who:day.who, d:day.d, start:ins[0]||null, end: open ? null : (outs[outs.length-1]||null), mins, open:!!open, missingStart, breaks: Math.max(0, ins.length-1), fromSites:false };
+    }
+    const ev = day.site.sort(byT);
+    const ins = ev.filter(e=>e.type==='in'), outs = ev.filter(e=>e.type==='out');
+    const start = ins[0] || null;
+    const end = outs.length && (!start || outs[outs.length-1].t>=start.t) ? outs[outs.length-1] : null;
+    const open = !!start && ev[ev.length-1].type==='in';
+    const mins = start && end && !open ? Math.max(0, hrsToMins(end.t)-hrsToMins(start.t)) : 0;
+    return { who:day.who, d:day.d, start, end: open ? null : end, mins, open, missingStart:!start, breaks:0, fromSites:true };
+  });
+}
+function hrsAbsences(from, to){
+  const m = {};
+  (hrsCheckins||[]).forEach(c=>{ if(c && c.kind==='absence' && c.d>=from && c.d<=to) m[c.by+'|'+c.d] = c.absType || 'היעדרות'; });
+  return m;
+}
+/* כל הנתונים לדוח: שורה לכל יום עבודה של כל עובד, וסיכום */
+function hrsReport(){
+  const { from, to } = hrsRange();
+  const people = hrsState.who ? [hrsState.who] : hrsPeople();
+  const wd = hrsWorkdays(from, to, hrsState.who || '');
+  const abs = hrsAbsences(from, to);
+  const today = todayStr();
+  const days = []; for(let d = from; d<=to; d = dateAddDays(d,1)) days.push(d);
+  return { from, to, people: people.map(name=>{
+    const rows = [];
+    days.forEach(d=>{
+      const w = wd.find(x=>x.who===name && x.d===d);
+      const a = abs[name+'|'+d];
+      const dow = new Date(d+'T12:00:00').getDay();
+      const workday = dow<=4;
+      if(!w && !a && !(workday && d<today)) return;
+      let note = '';
+      if(a) note = a;
+      else if(!w) note = 'לא החתים';
+      else if(w.open) note = 'לא סומן סיום';
+      else if(w.missingStart) note = 'לא סומנה התחלה';
+      else if(w.fromSites) note = 'לפי הגעה לאתר';
+      if(w && w.breaks) note = (note ? note+' · ' : '') + `${w.breaks} הפסקות`;
+      rows.push({ d, dow, start: w && w.start ? w.start.t : '', end: w && w.end ? w.end.t : '', mins: w ? w.mins : 0, note, abs: a||'', missing: !w && !a, open: !!(w && w.open) });
+    });
+    const sum = { days: rows.filter(r=>r.mins>0).length, mins: rows.reduce((s,r)=>s+r.mins,0),
+      open: rows.filter(r=>r.open).length, missing: rows.filter(r=>r.missing).length, abs:{} };
+    rows.forEach(r=>{ if(r.abs) sum.abs[r.abs] = (sum.abs[r.abs]||0)+1; });
+    return { name, rows, sum };
+  }) };
+}
+const HRS_DOW = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+function hrsAbsText(a){ return Object.entries(a).map(([k,n])=>`${k} ${n}`).join(', '); }
+function renderHoursView(){
+  if(!hrsCanView()) return `<div class="empty">דוח השעות זמין לאבישי, הילה ובן בלבד.</div>`;
+  if(!window.__vasapp || !vasAppReadyUser) { startVasAppSync && startVasAppSync(); return `<div class="empty">מתחבר לאפליקציית השטח…</div>`; }
+  if(!hrsCheckins){ hrsLoad(); return `<div class="empty">${hrsErr ? 'אין גישה לנתוני הנוכחות ('+escapeHtml(hrsErr)+')' : 'טוען נתוני נוכחות…'}</div>`; }
+  const R = hrsReport();
+  const ppl = hrsPeople();
+  const per = (v,l)=>`<div class="chip ${hrsState.period===v?'active':''}" onclick="hrsState.period='${v}';render()">${l}</div>`;
+  let html = `<div class="filterbar hrs-ctrl">
+      ${per('week','השבוע')}${per('month','החודש')}${per('prev','חודש קודם')}${per('custom','טווח')}
+      ${hrsState.period==='custom'?`<input type="date" value="${R.from}" onchange="hrsState.from=this.value;render()"> עד <input type="date" value="${R.to}" onchange="hrsState.to=this.value;render()">`:''}
+      <select onchange="hrsState.who=this.value;render()"><option value="">כל הצוות</option>${ppl.map(n=>`<option ${hrsState.who===n?'selected':''}>${escapeHtml(n)}</option>`).join('')}</select>
+      <span style="margin-inline-start:auto;display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="hrsLoad(true)">רענון</button>
+        <button class="btn btn-sm" onclick="hrsExcel()">אקסל</button>
+        <button class="btn btn-sm btn-primary" onclick="hrsPrint()">הדפסה / PDF</button>
+      </span>
+    </div>
+    <div class="hint" style="margin-bottom:12px">${heDate(R.from)} עד ${heDate(R.to)} · שעות מחושבות מהתחלה לסיום יום, בניכוי הפסקות שסומנו. יום בלי "סיום יום" נסגר לפי "סיום עבודה באתר", ואם אין — נספר 0 ומסומן.</div>`;
+  html += `<div class="cp-card"><div class="cp-title">סיכום</div>
+    <table class="hrs-table"><thead><tr><th>עובד</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>ממוצע ליום</th><th>היעדרויות</th><th>ימים בלי החתמה</th><th>ימים בלי סיום</th></tr></thead><tbody>
+    ${R.people.map(p=>`<tr class="${hrsState.who?'':'rowlink'}" ${hrsState.who?'':`onclick="hrsState.who='${escapeAttr(p.name)}';render()"`}>
+      <td><b>${escapeHtml(p.name)}</b></td><td>${p.sum.days}</td><td class="num">${hrsFmt(p.sum.mins)}</td>
+      <td class="num">${p.sum.days?hrsFmt(p.sum.mins/p.sum.days):'—'}</td><td>${escapeHtml(hrsAbsText(p.sum.abs))||'—'}</td>
+      <td class="${p.sum.missing?'hrs-bad':''}">${p.sum.missing||'—'}</td><td class="${p.sum.open?'hrs-warn':''}">${p.sum.open||'—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  if(hrsState.who){
+    const p = R.people[0];
+    html += `<div class="cp-card"><div class="cp-title">${escapeHtml(p.name)} — פירוט ימים</div>${hrsDetailTable(p)}</div>`;
+  }
+  return html;
+}
+function hrsDetailTable(p){
+  return `<table class="hrs-table"><thead><tr><th>תאריך</th><th>יום</th><th>כניסה</th><th>יציאה</th><th>שעות</th><th>הערה</th></tr></thead><tbody>
+    ${p.rows.map(r=>`<tr class="${r.missing?'hrs-bad-row':r.abs?'hrs-abs-row':''}"><td>${escapeHtml(wlogShortDate(r.d))}</td><td>${HRS_DOW[r.dow]}</td>
+      <td class="num">${r.start||'—'}</td><td class="num">${r.end||'—'}</td><td class="num">${r.mins?hrsFmt(r.mins):'—'}</td><td>${escapeHtml(r.note)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">אין נתונים בתקופה</td></tr>'}
+    <tr class="hrs-total"><td colspan="4">סה״כ ${p.sum.days} ימי עבודה</td><td class="num">${hrsFmt(p.sum.mins)}</td><td>${escapeHtml(hrsAbsText(p.sum.abs))}</td></tr>
+    </tbody></table>`;
+}
+function hrsExcel(){
+  const R = hrsReport();
+  const q = v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  const lines = [['עובד','תאריך','יום','כניסה','יציאה','שעות','שעות (עשרוני)','הערה'].map(q).join(',')];
+  R.people.forEach(p=>{
+    p.rows.forEach(r=>lines.push([p.name, wlogFmtDate(r.d), HRS_DOW[r.dow], r.start, r.end, r.mins?hrsFmt(r.mins):'', r.mins?(r.mins/60).toFixed(2):'', r.note].map(q).join(',')));
+    lines.push([p.name+' — סה״כ', '', '', '', '', hrsFmt(p.sum.mins), (p.sum.mins/60).toFixed(2), `${p.sum.days} ימי עבודה${Object.keys(p.sum.abs).length?' · '+hrsAbsText(p.sum.abs):''}`].map(q).join(','));
+  });
+  const blob = new Blob(['﻿'+lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `דוח שעות ${hrsState.who||'צוות'} ${R.from} עד ${R.to}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function hrsPrint(){
+  const R = hrsReport();
+  const css = `body{font-family:Arial,sans-serif;direction:rtl;color:#111;margin:24px}h1{font-size:18px;margin:0}h2{font-size:15px;margin:22px 0 6px}
+    .sub{color:#555;font-size:12px;margin:4px 0 14px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:right}
+    th{background:#f1f3f5}.num{direction:ltr;text-align:center}.bad{background:#fdecea}.abs{background:#f2f4f7}.tot td{font-weight:bold;background:#f7f7f7}
+    .sign{margin-top:28px;font-size:12px;display:flex;gap:60px}.brk{page-break-before:always}`;
+  const summary = `<table><tr><th>עובד</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>היעדרויות</th><th>ימים בלי החתמה</th><th>ימים בלי סיום</th></tr>
+    ${R.people.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.sum.days}</td><td class="num">${hrsFmt(p.sum.mins)}</td><td>${escapeHtml(hrsAbsText(p.sum.abs))}</td><td>${p.sum.missing||''}</td><td>${p.sum.open||''}</td></tr>`).join('')}</table>`;
+  const detail = p=>`<table><tr><th>תאריך</th><th>יום</th><th>כניסה</th><th>יציאה</th><th>שעות</th><th>הערה</th></tr>
+    ${p.rows.map(r=>`<tr class="${r.missing?'bad':r.abs?'abs':''}"><td>${wlogFmtDate(r.d)}</td><td>${HRS_DOW[r.dow]}</td><td class="num">${r.start}</td><td class="num">${r.end}</td><td class="num">${r.mins?hrsFmt(r.mins):''}</td><td>${escapeHtml(r.note)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="4">סה״כ ${p.sum.days} ימי עבודה</td><td class="num">${hrsFmt(p.sum.mins)}</td><td>${escapeHtml(hrsAbsText(p.sum.abs))}</td></tr></table>
+    <div class="sign"><span>חתימת העובד: ____________</span><span>אישור מנהל: ____________</span></div>`;
+  const head = t=>`<h1>${t}</h1><div class="sub">ש.ו טכנולוגיות ביטחון בע״מ (VAS) · ${wlogFmtDate(R.from)} עד ${wlogFmtDate(R.to)} · הופק ${new Date().toLocaleDateString('he-IL')}</div>`;
+  let body = hrsState.who ? head('דוח שעות — '+escapeHtml(hrsState.who)) + detail(R.people[0])
+    : head('דוח שעות — צוות') + summary + R.people.map(p=>`<div class="brk">${head('דוח שעות — '+escapeHtml(p.name))}${detail(p)}</div>`).join('');
+  const w = window.open('', '_blank');
+  if(!w){ showToast('הדפדפן חסם חלון חדש — יש לאשר חלונות קופצים לאתר'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח שעות</title><style>${css}</style></head><body>${body}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
 
 
 /* ============================= קריאות שירות (מהמשרד → אפליקציית השטח) =============================
