@@ -1069,6 +1069,7 @@ const CHUNK_SIZE = 700*1024; // ~700KB per chunk, safely under Firestore's ~1MiB
 const HUB_OWNER_EMAIL = 'avishay@s-vsecurity.com';
 
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ymdLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
 function daysUntil(dateStr){ if(!dateStr) return null; return daysBetween(todayStr(), dateStr); }
 const TERMS_PRESETS = ['מזומן','שוטף','שוטף+15','שוטף+30','שוטף+45','שוטף+60','שוטף+90','אחר'];
@@ -1213,7 +1214,7 @@ function onSupplierPick(prefix){
       const dueEl = document.getElementById('f_due');
       if(dueEl){
         const d = new Date(); d.setDate(d.getDate()+days);
-        dueEl.value = d.toISOString().slice(0,10);
+        dueEl.value = ymdLocal(d);
       }
     }
   }
@@ -2322,6 +2323,12 @@ function vasBillReconcile(){
         patch = { vasBillSeen:key, vasBillState:x.billing.state, vasBillPending:false, vasBillWant:null };
       }
     } else {
+      // החיוב נעלם באפליקציה. אם מישהו לחץ שם "החזרה" על החיוב הזה בדיוק (billUndo) — פותחים מחדש.
+      // אחרת זו דריסה (מכשיר שהיה בלי קליטה שמר עותק ישן) — משחזרים את החיוב, כדי שלא תצא חשבונית כפולה.
+      if(!isOpenStatus(it) && !it.vasBillPending && seen && x.billUndo!==seen){
+        vasBillRestore(it, seen);
+        return;
+      }
       if(!isOpenStatus(it) && !it.vasBillPending){
         it.status = 'todo'; it.doneDate = ''; it.doneAt = null; it.completedBy = '';
         addLog(it, 'הוחזר לחיוב — החיוב בוטל באפליקציית השטח', true);
@@ -2334,6 +2341,22 @@ function vasBillReconcile(){
     writeItemPatch(it.id, patch);
     if(currentView==='invoices' || currentView==='today' || currentView==='board') render();
   });
+}
+function vasBillRestore(it, seen){
+  if(!vasBillCanWrite() || vasBillPushing.has(it.id)) return;
+  const [st, inv, d] = String(seen).split('|');
+  if(!st) return;
+  vasBillPushing.add(it.id);
+  const { db, doc, runTransaction } = window.__vasapp;
+  const ref = doc(db, 'vas', 'punch'), arrKey = it.vasKind==='task' ? 'tasks' : 'calls';
+  runTransaction(db, async tx=>{
+    const snap = await tx.get(ref); if(!snap.exists()) return;
+    const arr = ((snap.data()||{})[arrKey] || []).slice();
+    const i = arr.findIndex(x=>x && x.id===it.vasId);
+    if(i===-1 || arr[i].billing) return;
+    arr[i] = { ...arr[i], billing: { state: st, inv: inv||'', by: it.completedBy||'', d: d||todayStr(), restored: true } };
+    tx.update(ref, { [arrKey]: arr });
+  }).catch(e=>console.error('billing restore failed', e)).finally(()=>vasBillPushing.delete(it.id));
 }
 /* hub item closed → write billing into vas-app (or queue it) */
 function pushBillingToVasApp(it){
@@ -3151,7 +3174,10 @@ function schNameKey(n){ return String(n||'').replace(/["'׳״.]/g,'').trim().spl
 function schFindWorker(workers, name){
   if(!name) return null;
   const full = String(name).trim();
-  return workers.find(w=>w.name===full) || workers.find(w=>schNameKey(w.name)===schNameKey(full) && schNameKey(full)) || null;
+  const exact = workers.find(w=>w.name===full); if(exact) return exact;
+  const k = schNameKey(full); if(!k) return null;
+  const byFirst = workers.filter(w=>schNameKey(w.name)===k);
+  return byFirst.length===1 ? byFirst[0] : null;   // שם פרטי משותף לכמה עובדים — לא מנחשים
 }
 /* מה צריך להיות בלו"ז, לפי שלושת המקורות */
 function schedSources(){
@@ -3167,6 +3193,8 @@ function schedSources(){
   });
   (punch.tasks||[]).forEach(t=>{
     if(!t || !t.id || !t.assignee) return;
+    // משימות פרויקט נכנסות ללו"ז רק כשיש להן תאריך יעד או שהן בטיפול — אחרת לו"ז "היום" מוצף ברשימת הליקויים
+    if(!t.due && !['בטיפול','המשך טיפול'].includes(t.status) && !SCH_TASK_DONE(t.status)) return;
     out.push({ key:'task:'+t.id, kind:'task', ref:t, people:[t.assignee], date: t.due||'',
       done: SCH_TASK_DONE(t.status), active: ['בטיפול','המשך טיפול'].includes(t.status), statusText: t.status||'',
       site: projName(t.projectId) || 'משימה', type: t.discipline && t.discipline!=='כללי' ? t.discipline : 'משימה',
@@ -3191,15 +3219,18 @@ function schedCompute(server){
   const back = [];
   const removeJob = (dk,id)=>{ jobs[dk] = (jobs[dk]||[]).filter(x=>x.id!==id); if(!jobs[dk].length) delete jobs[dk]; };
   const putJob = (dk,j)=>{ (jobs[dk] = jobs[dk]||[]).push(j); };
+  const seenKeys = [];
   schedSources().forEach(src=>{
     const ex = flat.get(src.key) || [];
+    if(src.done || src.people.length) seenKeys.push(src.key);
     if(src.done){
       ex.forEach(({j})=>{ if(j.status!=='done'){ j.status='done'; } j.callStatus = src.statusText; });
       return;
     }
     if(!src.people.length){ ex.forEach(({dk,j})=>removeJob(dk,j.id)); return; } // שיבוץ בוטל
     // תאריך רצוי: המתוכנן; עבודה פתוחה שהתאריך שלה עבר (או בלי תאריך) — מופיעה היום, עד שנסגרת
-    if(schedBackPending[src.key]){ if(schedBackPending[src.key]===src.date) delete schedBackPending[src.key]; else src.date = schedBackPending[src.key]; }
+    const pend = schedBackPending[src.key];
+    if(pend){ if(pend.date===src.date || Date.now()-pend.at>120000) delete schedBackPending[src.key]; else src.date = pend.date; }
     const want = src.date && src.date>=today ? src.date : today;
     let target;
     if(ex.length){
@@ -3230,6 +3261,14 @@ function schedCompute(server){
     });
     ex.forEach(({dk,j})=>{ if(!wantIds.has(j.workerId)) removeJob(dk, j.id); });     // עובד שהוחלף
   });
+  // שורות מקושרות שהמקור שלהן כבר לא קיים / לא משובץ (נמחק, הוסר עובד, משימת משרד שנשלחה לאפליקציה) — יורדות מהלו"ז.
+  // שורה שכבר הושלמה נשארת כהיסטוריה.
+  const live = new Set(seenKeys);
+  const pun = vasBillData || {};
+  const punchOk = ((pun.calls||[]).length + (pun.tasks||[]).length) > 0, hubOk = state.items.length > 0;
+  flat.forEach((arr, key)=>{ if(live.has(key)) return;
+    const kind = key.split(':')[0]; if(kind==='hub' ? !hubOk : !punchOk) return;   // נתונים עוד לא נטענו — לא מוחקים
+    arr.forEach(({dk,j})=>{ if(j.status!=='done') removeJob(dk, j.id); }); });
   return { sched: { ...server, jobs, workers }, back };
 }
 async function schedReconcile(){
@@ -3250,7 +3289,7 @@ async function schedReconcile(){
         tx.set(ref, { ...r.sched, updatedAt: new Date().toISOString(), version: srv.version || 3 });
       });
     } else back = pre.back;
-    back.forEach(b=>{ schedBackPending[b.src.key] = b.date; });
+    back.forEach(b=>{ schedBackPending[b.src.key] = { date:b.date, at:Date.now() }; });
     for(const b of back) await schedWriteBack(b.src, b.date);
   }catch(e){ console.error('schedule reconcile failed', e); }
   schedBusy = false;
@@ -7113,11 +7152,11 @@ function periodRange(period){
   }
   if(period==='last3m'){
     const d = new Date(today.getFullYear(), today.getMonth()-2, 1);
-    return { from: d.toISOString().slice(0,10), to: todayStr() };
+    return { from: ymdLocal(d), to: todayStr() };
   }
   if(period==='last6m'){
     const d = new Date(today.getFullYear(), today.getMonth()-5, 1);
-    return { from: d.toISOString().slice(0,10), to: todayStr() };
+    return { from: ymdLocal(d), to: todayStr() };
   }
   if(period==='thisYear'){
     return { from: today.getFullYear()+'-01-01', to: todayStr() };
