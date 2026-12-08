@@ -3565,6 +3565,20 @@ function hrsWorkdays(from, to, person){
 function hrsAbsences(from, to){
   const m = {};
   (hrsCheckins||[]).forEach(c=>{ if(c && c.kind==='absence' && c.d>=from && c.d<=to) m[c.by+'|'+c.d] = c.absType || 'היעדרות'; });
+  // היעדרות שהמשרד רשם בלו"ז השבועי (מילואים / חופשה / מחלה)
+  if(schedData && schedData.jobs){
+    const ws = schedData.workers || [], ppl = hrsPeople();
+    Object.entries(schedData.jobs).forEach(([d, arr])=>{
+      if(d<from || d>to) return;
+      (arr||[]).forEach(j=>{
+        const txt = (j.site||'')+' '+(j.type||'');
+        if(!j || j.status==='cancel' || !/מילואים|חופש|מחלה|היעדר/.test(txt)) return;
+        const w = ws.find(x=>x.id===j.workerId); if(!w) return;
+        const name = ppl.find(n=>n===w.name) || ppl.find(n=>schNameKey(n)===schNameKey(w.name) && ppl.filter(x=>schNameKey(x)===schNameKey(w.name)).length===1);
+        if(name && !m[name+'|'+d]) m[name+'|'+d] = (txt.match(/מילואים|חופשה|חופש|מחלה/)||['היעדרות'])[0].replace(/^חופש$/,'חופשה');
+      });
+    });
+  }
   return m;
 }
 /* כל הנתונים לדוח: שורה לכל יום עבודה של כל עובד, וסיכום */
@@ -3575,7 +3589,10 @@ function hrsReport(){
   const abs = hrsAbsences(from, to);
   const today = todayStr();
   const days = []; for(let d = from; d<=to; d = dateAddDays(d,1)) days.push(d);
-  return { from, to, people: people.map(name=>{
+  // מנהלים שלא מחתימים (אין להם אף רישום בתקופה) לא מופיעים בדוח הצוות
+  const hasData = n=>wd.some(x=>x.who===n) || Object.keys(abs).some(k=>k.startsWith(n+'|'));
+  const shown = hrsState.who ? people : people.filter(n=>!['אבישי','הילה','בן בר-גיל'].includes(n) || hasData(n));
+  return { from, to, people: shown.map(name=>{
     const rows = [];
     days.forEach(d=>{
       const w = wd.find(x=>x.who===name && x.d===d);
