@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>מרכז המשימות היומי — VAS</title>
+<title>מרכז המשימות היומי - VAS</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#12161d">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -174,7 +174,7 @@ label.field b{color:var(--text); font-weight:600; font-size:12.5px;}
 .card.type-supplier_bill{border-right-color:var(--teal);}
 .card.type-quote{border-right-color:var(--green);}
 .card.type-purchase{border-right-color:var(--pink);}
-.card.overdue{box-shadow:none;} /* rolled over: badge only — no red */
+.card.overdue{box-shadow:none;} /* rolled over: badge only - no red */
 .card.due-late{box-shadow:inset 0 0 0 1px var(--red-soft);}
 .card.crit{border-left:3px solid var(--red);}
 .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
@@ -307,8 +307,8 @@ tr.rowlink:hover td{background:var(--panel2);}
 .session-note{font-size:11px; color:var(--text-faint); text-align:center; margin-top:14px; line-height:1.5;}
 
 /* =====================================================================
-   ADDED — mobile-first responsiveness, view-toggle, icon system, polish
-   (visual/markup layer only — see accompanying <script> additions, which
+   ADDED - mobile-first responsiveness, view-toggle, icon system, polish
+   (visual/markup layer only - see accompanying <script> additions, which
    are limited to small additive display-preference helpers)
    ===================================================================== */
 
@@ -361,7 +361,7 @@ tr.rowlink:hover td{background:var(--panel2);}
 .tablewrap{position:relative;}
 .tablewrap-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
 
-/* ---------- purchase requests (בקשות רכש) — deliberately louder than everyday tasks ---------- */
+/* ---------- purchase requests (בקשות רכש) - deliberately louder than everyday tasks ---------- */
 .btn-purchase{background:var(--pink); border-color:var(--pink); color:#fff; font-weight:700; box-shadow:0 4px 14px rgba(236,95,166,.28);}
 .btn-purchase:hover{filter:brightness(1.07); border-color:var(--pink);}
 .purchase-section{
@@ -515,7 +515,7 @@ details.fold[open] > summary{margin-bottom:10px;}
 }
 
 /* =====================================================================
-   Mobile tier — no horizontal scroll, stacked controls, drawer sidebar
+   Mobile tier - no horizontal scroll, stacked controls, drawer sidebar
    ===================================================================== */
 @media(max-width:640px){
   html,body{overflow-x:hidden;}
@@ -599,7 +599,7 @@ details.fold[open] > summary{margin-bottom:10px;}
 }
 
 /* =====================================================================
-   Print fallback — direct Ctrl+P / browser "Print" menu. The polished path is the
+   Print fallback - direct Ctrl+P / browser "Print" menu. The polished path is the
    "הדפסה" button (hidden iframe with its own document); this only makes a raw page
    print readable: light colors, no sidebar/topbar buttons/modals/toasts.
    ===================================================================== */
@@ -646,7 +646,7 @@ details.fold[open] > summary{margin-bottom:10px;}
 .closed-today summary{ color:var(--green); }
 @media print{ .ns-btns, .ns-cell, .card-actions{ display:none !important; } }
 
-/* ===== VAS — מראה רגוע (צבע מוביל אחד, אדום רק לאיחור וקריטי) ===== */
+/* ===== VAS - מראה רגוע (צבע מוביל אחד, אדום רק לאיחור וקריטי) ===== */
 
 :root[data-theme="light"]{
   --bg:#f7f8fa; --panel:#ffffff; --panel2:#f2f4f7; --line:#e3e7ed; --line-soft:#edf0f4;
@@ -931,7 +931,7 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
         <span class="role-badge" id="whoamiRole"></span>
       </div>
       <button type="button" class="btn btn-sm" id="notifToggleBtn" style="width:100%; margin-bottom:4px" onclick="toggleBrowserNotifications()">הפעל התראות בדפדפן</button>
-      <div class="notif-hint" id="notifHint">ההתראות מגיעות רק כשהמערכת פתוחה בלשונית בדפדפן. כשהיא סגורה — נדנוד בוואטסאפ מגיע לטלפון.</div>
+      <div class="notif-hint" id="notifHint">ההתראות מגיעות רק כשהמערכת פתוחה בלשונית בדפדפן. כשהיא סגורה - נדנוד בוואטסאפ מגיע לטלפון.</div>
       <button class="btn btn-sm" style="width:100%; margin-bottom:6px" onclick="openChangePasswordModal()">החלפת סיסמה</button>
       <button class="btn btn-sm" style="width:100%" onclick="logout()">התנתקות</button>
     </div>
@@ -972,7 +972,7 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
 /* Loads the Firebase modular SDK from a CDN and exposes a small bridge object
    (window.__hub) that the classic script below uses. Once the bridge is ready it calls
    window.__hubBridgeReady(), and the classic script subscribes to onAuthStateChanged
-   itself. The hub's own (default) app uses REAL Firebase Email/Password auth — there is
+   itself. The hub's own (default) app uses REAL Firebase Email/Password auth - there is
    no anonymous sign-in on this app anymore. */
 import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -1028,7 +1028,7 @@ try{
 
 /* ---- Second, fully separate Firebase app instance: vas-app's own Firestore project
    (vas-schedule). This is a manual push/sync integration into a different, already-live
-   field app — kept under its own named app instance so an outage or auth failure here
+   field app - kept under its own named app instance so an outage or auth failure here
    can NEVER affect the hub's own default Firebase connection above. Every failure path
    below just disables the vas-app feature (toast) instead of throwing. ---- */
 const VASAPP_FB = {
@@ -1079,14 +1079,14 @@ const FS = {
   customers: 'hub_customers',
   filechunks: 'hub_filechunks',
   meta: 'hub_meta',           // hub_meta/counters {po} + hub_meta/company (purchase-order settings)
-  catalog: 'hub_catalog'      // items catalog (קטלוג פריטים קבועים) — manager/office only
+  catalog: 'hub_catalog'      // items catalog (קטלוג פריטים קבועים) - manager/office only
 };
 const CHUNK_SIZE = 700*1024; // ~700KB per chunk, safely under Firestore's ~1MiB doc limit
 
-/* ===== OWNER EMAIL — change here if the owner's login email ever changes =====
+/* ===== OWNER EMAIL - change here if the owner's login email ever changes =====
    On the first login of this address, if hub_team/{email} does not exist yet, the app
    creates it automatically as an active manager (the ONLY auto-created account). The
-   same address is hard-coded in hub-firestore-rules.txt (hubIsOwner) — keep both in sync. */
+   same address is hard-coded in hub-firestore-rules.txt (hubIsOwner) - keep both in sync. */
 const HUB_OWNER_EMAIL = 'avishay@s-vsecurity.com';
 
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -1123,13 +1123,13 @@ function supplierDatalistHtml(){
   return `<datalist id="supplierDatalist">${Object.keys(state.supplierDirectory).map(n=>`<option value="${escapeAttr(n)}">`).join('')}</datalist>`;
 }
 /* ---- customer directory: same shape/spirit as the supplier directory above, but a
-   separate collection/state object — customers and suppliers are different concepts and
+   separate collection/state object - customers and suppliers are different concepts and
    must never be mixed into one datalist or one Firestore collection. No auto-fill on pick:
    unlike suppliers (which prefill payment terms), picking a customer only fills the name. */
 function customerDatalistHtml(){
   return `<datalist id="customerDatalist">${Object.keys(state.customerDirectory).map(n=>`<option value="${escapeAttr(n)}">`).join('')}</datalist>`;
 }
-/* NOTE: deliberately NOT reusing cssSafe() (used for supplier doc ids) here — cssSafe()
+/* NOTE: deliberately NOT reusing cssSafe() (used for supplier doc ids) here - cssSafe()
    collapses every non-Latin character to '_', so two different Hebrew customer names of
    the same length would collide onto the same Firestore doc and silently overwrite each
    other. Firestore doc ids accept Unicode directly (only '/' and a couple of reserved
@@ -1276,7 +1276,7 @@ let state = {
   team: [],               // derived: names of ACTIVE hub_team docs (what the UI reads)
   supplierDirectory: {},  // derived: { supplierName: {name, vatId, contact, phone, mobile, email, address, city, category, terms, method, notes, _docIds} } from hub_suppliers
   catalog: {},            // { itemName: {name, sku, category, unit, supplier, price, defaultQty, note, active, _docId} } from hub_catalog (manager/office only)
-  company: null,          // hub_meta/company doc data (null = not loaded / not set — defaults apply)
+  company: null,          // hub_meta/company doc data (null = not loaded / not set - defaults apply)
   poNext: null,           // hub_meta/counters.po as last read (display only; numbers are issued in a transaction)
   customerDirectory: {},  // derived: { customerName: {name,phone,email,contact,city,vatId,notes} } from hub_customers
   currentUser: '',        // logged-in person's display name (audit-log actor)
@@ -1302,8 +1302,8 @@ function runRollover(){
       it.rolloverCount = (it.rolloverCount||0) + gap;
       const prev = (it.log||[])[0];
       const openDays = it.rolloverCount;
-      const txt = `פתוח עדיין — הועבר אוטומטית להיום (${openDays} ${openDays===1?'יום':'ימים'} באיחור)`;
-      if(prev && prev.actor==='מערכת' && /^(הועבר אוטומטית|פתוח עדיין — הועבר אוטומטית)/.test(prev.text||'')){ prev.text = txt; prev.ts = nowTs(); }
+      const txt = `פתוח עדיין - הועבר אוטומטית להיום (${openDays} ${openDays===1?'יום':'ימים'} באיחור)`;
+      if(prev && prev.actor==='מערכת' && /^(הועבר אוטומטית|פתוח עדיין - הועבר אוטומטית)/.test(prev.text||'')){ prev.text = txt; prev.ts = nowTs(); }
       else addLog(it, txt, true);
       it.activeDate = today;
       moved++;
@@ -1329,7 +1329,7 @@ function addLog(item, text, silent){
 
 /* ============================= ADDED: INLINE SVG ICONS ============================= */
 /* Small, currentColor-based inline SVGs (no external icon font/library) used sparingly for the
-   view-mode toggle and the send-to-field-app button/badge — purely decorative markup strings. */
+   view-mode toggle and the send-to-field-app button/badge - purely decorative markup strings. */
 const ICON_CARDS = '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>';
 const ICON_TABLE = '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>';
 const ICON_SEND = '<svg class="icon" viewBox="0 0 24 24"><line x1="21" y1="3" x2="10" y2="14"/><polygon points="21 3 14 21 10 14 3 10 21 3"/></svg>';
@@ -1341,7 +1341,7 @@ const ICON_PRINT = '<svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 
 const TYPE_LABEL = { task:'משימה', reminder:'תזכורת', invoice:'חשבון לשליחה', quote:'הצעת מחיר', supplier_bill:'חשבון ספק לתשלום', purchase:'בקשת רכש' };
 const TYPE_BADGE_CLASS = { task:'b-task', reminder:'b-reminder', invoice:'b-invoice', quote:'b-quote', supplier_bill:'b-supplier_bill', purchase:'b-purchase' };
 const ALL_ITEM_TYPES = ['task','reminder','invoice','quote','supplier_bill','purchase'];
-/* Label markup for badges/titles — purchase requests get a small cart icon so they stand out. */
+/* Label markup for badges/titles - purchase requests get a small cart icon so they stand out. */
 function typeLabelHtml(type){ return (type==='purchase' ? ICON_CART+' ' : '') + (TYPE_LABEL[type]||type); }
 const PAYMENT_ALERT_DAYS = 7;
 
@@ -1358,10 +1358,10 @@ function statusLabel(typeOrItem, status){
   const map = {
     task:     { todo:'לביצוע', doing:'בטיפול', done:'הושלם', cancelled:'בוטל' },
     reminder: { todo:'לביצוע', doing:'בטיפול', done:'בוצע',  cancelled:'בוטל' },
-    invoice:  { todo:'להכנה',  doing:'נשלח — ממתין לתשלום', done:'שולם', cancelled:'בוטל' },
-    quote:    { todo:'להכנה',  doing:'נשלחה — ממתין לתשובה', done:'אושרה', cancelled:'נדחתה' },
+    invoice:  { todo:'להכנה',  doing:'נשלח - ממתין לתשלום', done:'שולם', cancelled:'בוטל' },
+    quote:    { todo:'להכנה',  doing:'נשלחה - ממתין לתשובה', done:'אושרה', cancelled:'נדחתה' },
     supplier_bill: { todo:'ממתין לתשלום', doing:'בתהליך תשלום', done:'שולם', cancelled:'בוטל' },
-    purchase: { todo:'ממתין להזמנה', doing:'הוזמן — ממתין לאספקה', done:'התקבל', cancelled:'בוטל' },
+    purchase: { todo:'ממתין להזמנה', doing:'הוזמן - ממתין לאספקה', done:'התקבל', cancelled:'בוטל' },
   };
   return (map[type]||map.task)[status] || status;
 }
@@ -1378,8 +1378,8 @@ const ROLE_LABEL = { manager:'מנהל/ת', office:'משרד', field:'שטח' };
 const FINANCIAL_TYPES = ['invoice','quote','supplier_bill','purchase']; // office-only types: hidden from / not creatable by field ('purchase' = בקשת רכש)
 const FIELD_ITEM_TYPES = ['task','reminder']; // the only hub_items types a field user may read/write
 const HUB_ROLES = ['manager','office','field'];
-const MSG_NOT_AUTHORIZED = 'המשתמש לא מורשה למערכת הזו — פנה למנהל';
-const MSG_PERMISSION_DENIED = 'אין הרשאה לנתונים — ייתכן שכללי האבטחה עדיין לא עודכנו או שהמשתמש לא מורשה';
+const MSG_NOT_AUTHORIZED = 'המשתמש לא מורשה למערכת הזו - פנה למנהל';
+const MSG_PERMISSION_DENIED = 'אין הרשאה לנתונים - ייתכן שכללי האבטחה עדיין לא עודכנו או שהמשתמש לא מורשה';
 let hubAuthUser = null;
 let authResolvedOnce = false;
 let authGeneration = 0;          // guards against out-of-order async auth callbacks
@@ -1388,7 +1388,7 @@ let dailyAlertPending = false;
 let unsubTeam=null, unsubItems=null, unsubSuppliers=null, unsubCustomers=null;
 let hubBridgeHooked = false;
 
-try{ localStorage.removeItem('vas_hub_session'); }catch(e){} // legacy PIN session — no longer used
+try{ localStorage.removeItem('vas_hub_session'); }catch(e){} // legacy PIN session - no longer used
 
 function normEmail(e){ return String(e||'').trim().toLowerCase(); }
 function isOwnerEmail(e){ return normEmail(e) === normEmail(HUB_OWNER_EMAIL); }
@@ -1401,7 +1401,7 @@ window.__hubBridgeReady = function(){
   onAuthStateChanged(auth, user=>{ onHubAuthChanged(user); });
 };
 window.__hubAuthError = function(err){
-  showLoginError('שגיאת התחברות לשרת — בדוק/י את החיבור לאינטרנט ורענן/י את הדף.');
+  showLoginError('שגיאת התחברות לשרת - בדוק/י את החיבור לאינטרנט ורענן/י את הדף.');
 };
 // Fallback: if auth never resolves (blocked network, ad-blocker, etc.) stop staring at "מתחבר…"
 setTimeout(()=>{ if(!authResolvedOnce) showLoginError('לא הצלחנו להתחבר לשרת. בדוק/י חיבור לאינטרנט ורענן/י את הדף.'); }, 15000);
@@ -1462,13 +1462,13 @@ function authErrorMessage(err){
     case 'auth/missing-password':
       return 'האימייל או הסיסמה שגויים';
     case 'auth/too-many-requests':
-      return 'יותר מדי ניסיונות כניסה — החשבון נחסם זמנית. נסה/י שוב בעוד כמה דקות או אפס/י סיסמה.';
+      return 'יותר מדי ניסיונות כניסה - החשבון נחסם זמנית. נסה/י שוב בעוד כמה דקות או אפס/י סיסמה.';
     case 'auth/network-request-failed':
-      return 'אין חיבור לשרת — בדוק/י את החיבור לאינטרנט ונסה/י שוב.';
+      return 'אין חיבור לשרת - בדוק/י את החיבור לאינטרנט ונסה/י שוב.';
     case 'auth/user-disabled':
-      return 'החשבון הזה הושבת — פנה/י למנהל.';
+      return 'החשבון הזה הושבת - פנה/י למנהל.';
     default:
-      return 'הכניסה נכשלה — נסה/י שוב.';
+      return 'הכניסה נכשלה - נסה/י שוב.';
   }
 }
 
@@ -1555,7 +1555,7 @@ async function onHubAuthChanged(user){
     if(gen!==authGeneration) return;
     const code = (e && e.code) || '';
     await denyAccess(code==='unavailable' || code==='auth/network-request-failed'
-      ? 'אין חיבור לשרת — בדוק/י את החיבור לאינטרנט ונסה/י שוב.'
+      ? 'אין חיבור לשרת - בדוק/י את החיבור לאינטרנט ונסה/י שוב.'
       : MSG_NOT_AUTHORIZED);
   }
 }
@@ -1629,7 +1629,7 @@ function startFirestoreSync(){
       // Live-reflect role/active changes on the logged-in user without requiring re-login.
       const me = docs.find(u=>u.id===state.currentUserId);
       if(!me || me.active!==true){
-        logout(true, 'ההרשאה שלך הוסרה או שהמשתמש בוטל — יש להתחבר מחדש.');
+        logout(true, 'ההרשאה שלך הוסרה או שהמשתמש בוטל - יש להתחבר מחדש.');
         return;
       }
       if(me.role !== state.currentUserRole || me.name !== state.currentUser){
@@ -1656,7 +1656,7 @@ function startFirestoreSync(){
   startRoleDataListeners();
 }
 
-/* Firestore rules are not filters — each query below matches exactly what the hub_ rules
+/* Firestore rules are not filters - each query below matches exactly what the hub_ rules
    allow for the role, so nothing is rejected for a legitimate user. */
 function startRoleDataListeners(){
   if(!window.__hub || !state.currentUserId) return;
@@ -1667,7 +1667,7 @@ function startRoleDataListeners(){
   if(!unsubItems){
     teamNewSeenIds = null; teamDoneSeen = null;
     purchaseSeenIds = null; // fresh listener: its first snapshot re-baselines the purchase-arrival tracker
-    // field: only task/reminder items assigned to me (equality + `in` on two fields — no composite index needed)
+    // field: only task/reminder items assigned to me (equality + `in` on two fields - no composite index needed)
     const itemsRef = office
       ? collection(db, FS.items)
       : query(collection(db, FS.items), where('assignee','==', state.currentUser||''), where('type','in', FIELD_ITEM_TYPES));
@@ -1698,7 +1698,7 @@ function startRoleDataListeners(){
     }, err=>permissionToast('hub_suppliers', err));
   }
   // hub_meta (company settings + PO counter) and hub_catalog are read with one-off reads, not
-  // listeners — they change rarely and are re-read when their screens / the purchase form open.
+  // listeners - they change rarely and are re-read when their screens / the purchase form open.
   loadHubMeta();
   loadCatalog();
 
@@ -1817,9 +1817,9 @@ async function submitChangePassword(ev){
   }catch(e){
     if(btn) btn.disabled = false;
     const code = (e && e.code) || '';
-    if(code==='auth/weak-password' || code==='auth/password-does-not-meet-requirements') setErr('השרת דחה את הסיסמה — היא לא עומדת במדיניות הסיסמאות');
+    if(code==='auth/weak-password' || code==='auth/password-does-not-meet-requirements') setErr('השרת דחה את הסיסמה - היא לא עומדת במדיניות הסיסמאות');
     else if(code==='auth/requires-recent-login') setErr('יש להתנתק ולהתחבר מחדש, ואז לנסות שוב');
-    else setErr('עדכון הסיסמה נכשל — נסה/י שוב');
+    else setErr('עדכון הסיסמה נכשל - נסה/י שוב');
   }
 }
 
@@ -1848,9 +1848,9 @@ function visibleItemsForRole(items){
   return items;
 }
 function isFieldRole(){ return state.currentUserRole==='field'; }
-/* field: the assignee is always the user himself — a locked select instead of the team picker */
+/* field: the assignee is always the user himself - a locked select instead of the team picker */
 function lockedAssigneeHtml(id){
-  return `<select id="${id}" style="width:160px" disabled title="תפקיד שטח — המשימה משויכת אליך"><option value="${escapeAttr(state.currentUser||'')}" selected>${escapeHtml(state.currentUser||'')}</option></select>`;
+  return `<select id="${id}" style="width:160px" disabled title="תפקיד שטח - המשימה משויכת אליך"><option value="${escapeAttr(state.currentUser||'')}" selected>${escapeHtml(state.currentUser||'')}</option></select>`;
 }
 
 /* ============================= VAS-APP INTEGRATION ============================= */
@@ -1858,7 +1858,7 @@ function lockedAssigneeHtml(id){
    ("vas-app" / avishayvas.github.io/Vas-app), plus bidirectional status sync, built
    entirely from the hub side against vas-app's own Firestore doc vas/punch. See the
    module script above for the separate `vasapp` Firebase app instance and window.__vasapp
-   bridge. Nothing here may ever throw uncaught — a failure just disables this feature. */
+   bridge. Nothing here may ever throw uncaught - a failure just disables this feature. */
 const VASAPP_CAN_PUSH_ROLES = ['manager','office'];
 let vasAppUnavailable = false;   // set true on init/auth/listener failure -> feature disabled
 let vasAppReadyUser = null;
@@ -1892,7 +1892,7 @@ function stopVasAppSync(){
 window.__vasAppError = function(err){
   vasAppUnavailable = true;
   console.error('vas-app connection unavailable', err);
-  if(typeof showToast === 'function') showToast('החיבור לאפליקציית השטח לא זמין — השליחה לאפליקציה מושבתת זמנית');
+  if(typeof showToast === 'function') showToast('החיבור לאפליקציית השטח לא זמין - השליחה לאפליקציה מושבתת זמנית');
 };
 
 function startVasAppSync(){
@@ -1919,7 +1919,7 @@ function startVasAppSync(){
     }, err=>{
       vasAppUnavailable = true;
       console.error('vas-app snapshot error', err);
-      showToast('אין גישה לנתוני אפליקציית השטח — הפיצ׳ר מושבת');
+      showToast('אין גישה לנתוני אפליקציית השטח - הפיצ׳ר מושבת');
     });
   }catch(err){
     vasAppUnavailable = true;
@@ -1930,7 +1930,7 @@ function startVasAppSync(){
 const vasAppUid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
 function vasAppNowTime(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function hubStatusToVasAppStatus(hubStatus){
-  // 'cancelled' is intentionally absent — vas-app has no matching concept, callers must
+  // 'cancelled' is intentionally absent - vas-app has no matching concept, callers must
   // check for it separately and skip the sync rather than mapping it to something wrong.
   return { todo:'פתוח', doing:'בטיפול', done:'אושר' }[hubStatus] || 'פתוח';
 }
@@ -1942,7 +1942,7 @@ function applyVasAppSnapshotToHub(){
     if(!it.vasAppTaskId) return;
     const t = vasAppCache.tasksById[it.vasAppTaskId];
     if(!t) return;
-    if(it.status==='done') return; // already done on the hub side — nothing to do, and this
+    if(it.status==='done') return; // already done on the hub side - nothing to do, and this
                                     // early-return is what keeps the sync a harmless no-op on
                                     // every later snapshot instead of re-logging forever.
     if(t.status==='בוצע' || t.status==='אושר'){
@@ -1962,7 +1962,7 @@ function applyVasAppSnapshotToHub(){
 /* ---------- hub -> vas-app: push a status change the office made on an already-linked item ---------- */
 function syncStatusToVasApp(it, hubStatus){
   if(!it.vasAppTaskId || !vasAppCanUse()) return;
-  if(hubStatus==='cancelled') return; // vas-app has no "cancelled" state — deliberately not synced
+  if(hubStatus==='cancelled') return; // vas-app has no "cancelled" state - deliberately not synced
   const targetStatus = hubStatusToVasAppStatus(hubStatus);
   const { db, doc, runTransaction } = window.__vasapp;
   const docRef = doc(db, 'vas', 'punch');
@@ -1972,9 +1972,9 @@ function syncStatusToVasApp(it, hubStatus){
     const data = snap.data();
     const tasks = (data.tasks || []).slice();
     const idx = tasks.findIndex(t=>t.id===it.vasAppTaskId);
-    if(idx===-1) return; // task was removed on the vas-app side — nothing to patch
+    if(idx===-1) return; // task was removed on the vas-app side - nothing to patch
     const t = { ...tasks[idx] };
-    if(t.status===targetStatus) return; // already there — compare-before-write, avoids loop churn
+    if(t.status===targetStatus) return; // already there - compare-before-write, avoids loop churn
     t.status = targetStatus;
     t.updatedBy = state.currentUser;
     t.updatedAt = todayStr();
@@ -2005,7 +2005,7 @@ function openVasAppLoginDialog(id, note){
   const pre = (vasAppReadyUser && vasAppReadyUser.email) || state.currentUserId || '';
   showModal(`
     <div class="modal-head"><h2>התחברות לאפליקציית השטח</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
-    <p class="hint" style="margin-top:0">כדי לשלוח משימות לאפליקציית השטח צריך להתחבר פעם אחת עם המשתמש שלך באפליקציית השטח — אותו אימייל וסיסמה שאיתם נכנסים אליה. הדפדפן יזכור את החיבור.</p>
+    <p class="hint" style="margin-top:0">כדי לשלוח משימות לאפליקציית השטח צריך להתחבר פעם אחת עם המשתמש שלך באפליקציית השטח - אותו אימייל וסיסמה שאיתם נכנסים אליה. הדפדפן יזכור את החיבור.</p>
     ${note?`<div class="login-error" style="text-align:right;margin-bottom:10px">${escapeHtml(note)}</div>`:''}
     <form onsubmit="submitVasAppLogin(event)">
       <label class="field"><b>אימייל</b><input type="email" id="vaLoginEmail" autocomplete="username" dir="ltr" value="${escapeAttr(pre)}"></label>
@@ -2077,8 +2077,8 @@ function vasAppPushDialogHtml(it){
 }
 function vasAppModeBodyHtml(projects){
   if(vaMode==='new'){
-    return `<label class="field"><b>שם פרויקט/לקוח חדש</b><input type="text" id="va_newproj" placeholder="לדוגמה: תיקון נקודתי — לקוח חדש"></label>
-      <div class="hint" style="margin-top:-6px">ייווצר כפרויקט רגיל וקבוע באפליקציית השטח — ניתן יהיה לערוך את שמו משם בעתיד, בדיוק כמו כל פרויקט אחר.</div>`;
+    return `<label class="field"><b>שם פרויקט/לקוח חדש</b><input type="text" id="va_newproj" placeholder="לדוגמה: תיקון נקודתי - לקוח חדש"></label>
+      <div class="hint" style="margin-top:-6px">ייווצר כפרויקט רגיל וקבוע באפליקציית השטח - ניתן יהיה לערוך את שמו משם בעתיד, בדיוק כמו כל פרויקט אחר.</div>`;
   }
   return `<label class="field"><b>פרויקט קיים באפליקציית השטח</b>
     <select id="va_project">${projects.length ? projects.map(p=>`<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}</option>`).join('') : '<option value="">— אין פרויקטים פעילים —</option>'}</select>
@@ -2133,10 +2133,10 @@ async function confirmPushToVasApp(id){
     if(currentDetailItemId===it.id) showModal(detailHtml(it));
   }catch(e){
     console.error('push to vas-app failed', e);
-    showToast('השליחה לאפליקציית השטח נכשלה — נסה/י שוב');
+    showToast('השליחה לאפליקציית השטח נכשלה - נסה/י שוב');
   }
 }
-/* Every field of the vas-app task object below is required — their own rendering code
+/* Every field of the vas-app task object below is required - their own rendering code
    (e.g. t.nudge.by) has no null-guard for a missing field, only for values that ARE
    present but empty/null, so we always supply every key with a safe empty default. */
 async function pushTaskToVasAppTx(it, mode, projectId, newProjectName){
@@ -2253,7 +2253,7 @@ function vasBillSync(){
   try{ if(isOfficeRole() && vasBillData){ startSchedSync(); schedReconcileSoon(); } }catch(e){}
   if(!isOfficeRole() || !vasBillData || !window.__hub || !state.currentUserId || dailyAlertPending) return;
   if(!vasAppUnsub || !vasAppReadyUser || vasAppUnavailable) return;
-  startWlogSync(); // יומני העבודה נדרשים גם כאן — מספר ותאריך היומן ליד כל עבודה לחיוב
+  startWlogSync(); // יומני העבודה נדרשים גם כאן - מספר ותאריך היומן ליד כל עבודה לחיוב
   if(vasBillSessionUser!==state.currentUserId){ vasBillSessionUser = state.currentUserId; vasBillFirstRunDone = false; vasBillInFlight.clear(); vasBillPushing.clear(); vasBillReconciledVer = 0; }
   vasBillImport();
   if(vasBillReconciledVer!==vasBillDataVer){ vasBillReconciledVer = vasBillDataVer; vasBillReconcile(); }
@@ -2290,7 +2290,7 @@ function vasBillItemFrom(kind, x, data, backlog){
     vasBillPending:false, vasBillWant:null, vasBillSeen:'', vasBillState:null, vasBillSyncedClose:false,
     log: [],
   };
-  item.log.unshift({ ts: nowTs(), actor:'מערכת', text:'נוצר אוטומטית מאפליקציית השטח — עבודה שהסתיימה' });
+  item.log.unshift({ ts: nowTs(), actor:'מערכת', text:'נוצר אוטומטית מאפליקציית השטח - עבודה שהסתיימה' });
   return item;
 }
 function vasBillImport(){
@@ -2339,20 +2339,20 @@ function vasBillReconcile(){
         patch = { status:it.status, doneDate:it.doneDate, doneAt:it.doneAt, completedBy:it.completedBy, log:it.log,
           vasBillSeen:key, vasBillState:b.state, vasBillSyncedClose:true, vasBillPending:false, vasBillWant:null };
       } else {
-        // already closed here: vas-app's value wins (someone billed it there) — never overwrite it
+        // already closed here: vas-app's value wins (someone billed it there) - never overwrite it
         Object.assign(it, { vasBillSeen:key, vasBillState:x.billing.state, vasBillPending:false, vasBillWant:null });
         patch = { vasBillSeen:key, vasBillState:x.billing.state, vasBillPending:false, vasBillWant:null };
       }
     } else {
-      // החיוב נעלם באפליקציה. אם מישהו לחץ שם "החזרה" על החיוב הזה בדיוק (billUndo) — פותחים מחדש.
-      // אחרת זו דריסה (מכשיר שהיה בלי קליטה שמר עותק ישן) — משחזרים את החיוב, כדי שלא תצא חשבונית כפולה.
+      // החיוב נעלם באפליקציה. אם מישהו לחץ שם "החזרה" על החיוב הזה בדיוק (billUndo) - פותחים מחדש.
+      // אחרת זו דריסה (מכשיר שהיה בלי קליטה שמר עותק ישן) - משחזרים את החיוב, כדי שלא תצא חשבונית כפולה.
       if(!isOpenStatus(it) && !it.vasBillPending && seen && x.billUndo!==seen){
         vasBillRestore(it, seen);
         return;
       }
       if(!isOpenStatus(it) && !it.vasBillPending){
         it.status = 'todo'; it.doneDate = ''; it.doneAt = null; it.completedBy = '';
-        addLog(it, 'הוחזר לחיוב — החיוב בוטל באפליקציית השטח', true);
+        addLog(it, 'הוחזר לחיוב - החיוב בוטל באפליקציית השטח', true);
         Object.assign(it, { vasBillSeen:'', vasBillState:null, vasBillSyncedClose:false });
         patch = { status:'todo', doneDate:'', doneAt:null, completedBy:'', log:it.log, vasBillSeen:'', vasBillState:null, vasBillSyncedClose:false };
       } else {
@@ -2412,8 +2412,8 @@ function pushBillingToVasApp(it){
     cur.vasBillPending = false; cur.vasBillWant = null;
     if(b){ cur.vasBillSeen = vasBillKey(b); cur.vasBillState = b.state; }
     if(r.result==='written') addLog(cur, b.state==='billed' ? `סומן כחויב באפליקציית השטח${b.inv?` · חשבונית ${b.inv}`:''}` : 'סומן ללא חיוב באפליקציית השטח');
-    else if(r.result==='already') addLog(cur, 'כבר היה מסומן בחיוב באפליקציית השטח — לא שונה', true);
-    else addLog(cur, 'העבודה לא נמצאה באפליקציית השטח — החיוב לא עודכן שם', true);
+    else if(r.result==='already') addLog(cur, 'כבר היה מסומן בחיוב באפליקציית השטח - לא שונה', true);
+    else addLog(cur, 'העבודה לא נמצאה באפליקציית השטח - החיוב לא עודכן שם', true);
     writeItemPatch(cur.id, { vasBillPending:false, vasBillWant:null, vasBillSeen: cur.vasBillSeen||'', vasBillState: cur.vasBillState||null, log: cur.log });
     if(r.result==='written') showToast(b.state==='billed' ? 'עודכן "חויב" באפליקציית השטח' : 'עודכן "ללא חיוב" באפליקציית השטח');
     return r.result==='written';
@@ -2421,7 +2421,7 @@ function pushBillingToVasApp(it){
     vasBillPushing.delete(it.id);
     console.error('hub->vas-app billing write failed', e);
     if(!it.vasBillPending){ it.vasBillPending = true; writeItemPatch(it.id, { vasBillPending:true, vasBillWant: it.vasBillWant }); }
-    showToast('עדכון החיוב באפליקציית השטח נכשל — יישלח שוב אוטומטית');
+    showToast('עדכון החיוב באפליקציית השטח נכשל - יישלח שוב אוטומטית');
     return false;
   });
 }
@@ -2449,7 +2449,7 @@ function billCloseDialogHtml(it, status){
   const done = status==='done';
   const idArg = escapeAttr(JSON.stringify(it.id));
   return `<div id="billCloseModal" data-id="${escapeAttr(it.id)}" data-status="${status}">
-    <div class="modal-head"><h2>${done?'חויב':'בוטל'} — ${escapeHtml(it.title)}</h2><button class="modal-close" onclick="${done?`billCloseSubmit(${idArg},'billed',true)`:'closeModal()'}">✕</button></div>
+    <div class="modal-head"><h2>${done?'חויב':'בוטל'} - ${escapeHtml(it.title)}</h2><button class="modal-close" onclick="${done?`billCloseSubmit(${idArg},'billed',true)`:'closeModal()'}">✕</button></div>
     ${done ? `<p class="hint" style="margin-top:0">העבודה תסומן "חויב" גם באפליקציית השטח ().</p>
       <label class="field"><b>מספר חשבונית (לא חובה)</b><input type="text" id="bill_inv" maxlength="40" dir="ltr" placeholder="לדוגמה: 10234"></label>
       <div class="modal-foot">
@@ -2467,19 +2467,19 @@ function billCloseSubmit(id, state_, noInv, fromFallback){
   const it = state.items.find(i=>i.id===id);
   billDialogResolved.add(id);
   if(!it) { if(!fromFallback) closeModal(); return false; }
-  if(isOpenStatus(it)) return false; // reopened meanwhile — nothing to bill
+  if(isOpenStatus(it)) return false; // reopened meanwhile - nothing to bill
   const inv = noInv ? '' : String((document.getElementById('bill_inv')||{}).value||'').trim().slice(0,40);
   it.vasBillWant = { state: state_, inv };
   if(!fromFallback) closeModal();
   render();
-  pushBillingToVasApp(it).then(ok=>{ if(!ok && it.vasBillPending && !vasBillCanWrite()) showToast('אין חיבור לאפליקציית השטח — החיוב יעודכן שם אוטומטית אחרי התחברות'); });
+  pushBillingToVasApp(it).then(ok=>{ if(!ok && it.vasBillPending && !vasBillCanWrite()) showToast('אין חיבור לאפליקציית השטח - החיוב יעודכן שם אוטומטית אחרי התחברות'); });
   return true;
 }
 function billCloseSkip(id){
   billDialogResolved.add(id);
   const it = state.items.find(i=>i.id===id);
   closeModal();
-  if(it){ addLog(it, 'בוטל במרכז המשימות — לא עודכן באפליקציית השטח'); writeItemPatch(id, { log: it.log }); }
+  if(it){ addLog(it, 'בוטל במרכז המשימות - לא עודכן באפליקציית השטח'); writeItemPatch(id, { log: it.log }); }
   return true;
 }
 function vasBillChipHtml(it){ return it && it.source==='vasapp' ? '<span class="badge b-plain vasbill-chip">מאפליקציית השטח</span>' : ''; }
@@ -2494,7 +2494,7 @@ function vasBillDetailHtml(it){
 function vasBillBannerHtml(){
   if(!isOfficeRole() || !window.__vasapp) return '';
   if(vasAppReadyUser && !vasAppUnavailable) return '';
-  return `<div class="pay-banner" id="vasBillBanner"><span></span><div>כדי לקבל אוטומטית עבודות לחיוב מאפליקציית השטח — התחבר/י לאפליקציית השטח</div><button type="button" class="btn btn-sm" onclick="openVasAppLoginDialog()">התחברות</button></div>`;
+  return `<div class="pay-banner" id="vasBillBanner"><span></span><div>כדי לקבל אוטומטית עבודות לחיוב מאפליקציית השטח - התחבר/י לאפליקציית השטח</div><button type="button" class="btn btn-sm" onclick="openVasAppLoginDialog()">התחברות</button></div>`;
 }
 
 /* ============================= VIEW STATE ============================= */
@@ -2510,7 +2510,7 @@ function setView(v){
 }
 
 /* ============================= ADDED: MOBILE SIDEBAR DRAWER (display-only) =============================
-   Purely a UI/display concern — opens/closes the sidebar as a slide-in drawer on small screens.
+   Purely a UI/display concern - opens/closes the sidebar as a slide-in drawer on small screens.
    No business data or Firestore state is touched here. */
 function openMobileSidebar(){
   const el = document.getElementById('sidebarEl');
@@ -2530,7 +2530,7 @@ function closeMobileSidebar(){
    Smart default: mobile devices default to the card layout, desktop defaults to the table/wide layout;
    a manual toggle choice is remembered for this browser via localStorage. Rendering itself reuses the
    existing item data and formatting helpers (escapeHtml, TYPE_LABEL, statusLabel, countdownHtml, cardHtml,
-   heDate, etc.) already defined above — nothing about how an item's data is computed changes here. */
+   heDate, etc.) already defined above - nothing about how an item's data is computed changes here. */
 const VIEWMODE_KEY = 'vas_hub_viewmode_v1';
 let viewModePrefs = {};
 try{ viewModePrefs = JSON.parse(localStorage.getItem(VIEWMODE_KEY) || '{}'); }catch(e){ viewModePrefs = {}; }
@@ -2553,7 +2553,7 @@ function viewToggleHtml(key){
     <button type="button" class="vt-btn ${mode==='table'?'active':''}" title="תצוגת טבלה" aria-label="תצוגת טבלה" onclick="setViewMode('${key}','table')">${ICON_TABLE}</button>
   </div>`;
 }
-/* Generic compact-table renderer for an arbitrary item list — reuses the existing badge/label/date
+/* Generic compact-table renderer for an arbitrary item list - reuses the existing badge/label/date
    helpers so it stays visually consistent with the hand-written tables elsewhere in the file. */
 function itemsTableHtml(items, opts){
   opts = opts || {};
@@ -2579,7 +2579,7 @@ function itemsTableHtml(items, opts){
   html += `</tbody></table></div></div>`;
   return html;
 }
-/* Generic card-grid renderer for an arbitrary item list — reuses the existing cardHtml() builder
+/* Generic card-grid renderer for an arbitrary item list - reuses the existing cardHtml() builder
    (same markup as the board columns) so styling/behavior (click to open, badges, meta) stays identical. */
 function itemsCardsHtml(items, opts){
   opts = opts || {};
@@ -2595,21 +2595,21 @@ function render(){
   const titles = {
     today:['הפוקוס שלי', new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'})],
     board:['לוח משימות', 'כל המשימות הפתוחות לפי סטטוס'],
-    calls:['קריאות שירות', 'פתיחה, תזמון ושיבוץ מהמשרד — הקריאה עוברת ישר לאפליקציית השטח'],
-    worklogs:['יומני עבודה', 'יומנים שהעובדים מילאו באפליקציית השטח — מצטברים עד שמועברים לחיוב ואז עוברים לארכיון'],
+    calls:['קריאות שירות', 'פתיחה, תזמון ושיבוץ מהמשרד - הקריאה עוברת ישר לאפליקציית השטח'],
+    worklogs:['יומני עבודה', 'יומנים שהעובדים מילאו באפליקציית השטח - מצטברים עד שמועברים לחיוב ואז עוברים לארכיון'],
     teamtrack:['תמונת מצב', 'מה נסגר היום, מה נשאר, ומה תקוע ודורש התערבות'],
     hours:['דוח שעות', 'שעות עבודה של כל טכנאי ושל הצוות, לפי ההחתמות באפליקציית השטח'],
-    purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים — מהבקשה ועד שהסחורה מתקבלת'],
+    purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים - מהבקשה ועד שהסחורה מתקבלת'],
     invoices:['חשבונות לשליחה', 'מעקב אחרי חשבונות ללקוחות עד לתשלום'],
     quotes:['הצעות מחיר', 'מעקב אחרי הצעות מחיר עד לתשובה'],
     suppliers:['חשבונות ספקים לתשלום', 'מעקב אחרי חשבוניות ספק עד לתשלום, עם התראה שבוע מראש'],
-    archive:['ארכיון', 'כל מה שנסגר — מה שנסגר היום מופיע גם בתחתית הרשימה שלו עד מחר'],
+    archive:['ארכיון', 'כל מה שנסגר - מה שנסגר היום מופיע גם בתחתית הרשימה שלו עד מחר'],
     stats:['סטטיסטיקה', 'תמונת מצב כללית'],
     team:['צוות והגדרות', 'ניהול אנשי הצוות'],
-    reports:['דוח הכנסות והוצאות', 'תמונת מצב פיננסית — מה התקבל, מה שולם, ומה עדיין פתוח'],
-    customers:['ייבוא וניהול לקוחות', 'ייבוא רשימת לקוחות מהנהלת חשבונות, וניהול ידני — למנהלים בלבד'],
-    supplierdir:['ספקים', 'ספר הספקים — פרטי קשר, תנאי תשלום, הזמנות וחשבונות פתוחים'],
-    catalog:['קטלוג פריטים', 'פריטים שמזמינים באופן קבוע — בחירה מהירה בבקשת רכש, עם הסבר לכל פריט'],
+    reports:['דוח הכנסות והוצאות', 'תמונת מצב פיננסית - מה התקבל, מה שולם, ומה עדיין פתוח'],
+    customers:['ייבוא וניהול לקוחות', 'ייבוא רשימת לקוחות מהנהלת חשבונות, וניהול ידני - למנהלים בלבד'],
+    supplierdir:['ספקים', 'ספר הספקים - פרטי קשר, תנאי תשלום, הזמנות וחשבונות פתוחים'],
+    catalog:['קטלוג פריטים', 'פריטים שמזמינים באופן קבוע - בחירה מהירה בבקשת רכש, עם הסבר לכל פריט'],
     company:['הגדרות חברה', 'הפרטים שמודפסים בהזמנות הרכש לספקים'],
   };
   document.getElementById('pageTitle').textContent = titles[currentView][0];
@@ -2698,7 +2698,7 @@ function wlogFmtDate(d){ if(!d) return ''; const [y,m,day] = d.split('-'); retur
 function wlogShortDate(d){ if(!d) return ''; const [y,m,day] = d.split('-'); return `${day}.${m}.${y.slice(2)}`; }
 /* ---- יומני העבודה של עבודה שהסתיימה (פריט "לחיוב" מאפליקציית השטח) ----
    באפליקציית השטח אין קישור ישיר בין משימה/קריאה ליומן, ולכן השיוך הוא לפי אתר + תאריך:
-   יומן מאותו יום שבו העבודה נסגרה (או מתאריך שכתוב בכותרת, למשל "16.11 — יום עבודה צוות"),
+   יומן מאותו יום שבו העבודה נסגרה (או מתאריך שכתוב בכותרת, למשל "16.11 - יום עבודה צוות"),
    באותו פרויקט (משימה) או באתר/סניף עם אותו שם (קריאת שירות). יומן כללי בלי שם סניף לא משויך. */
 const WL_NAME_STOP = new Set(['מקס','סטוק','טוק','ביג','בעמ','בע"מ','בע״מ','סניף','חנות']);
 function wlNameTokens(s){
@@ -2727,7 +2727,7 @@ function vasBillLogs(it){
   if(!days.size) return [];
   const names = [it.client, x && x.customer, x && x.branch, x && x.client].filter(Boolean);
   const projId = it.vasKind==='task' && x ? (x.projectId||'') : '';
-  // יומן שנרשם על אתר כללי ("מקס סטוק") — שם הסניף מופיע בדרך כלל בתיאור העבודה, אז מחפשים אותו גם שם
+  // יומן שנרשם על אתר כללי ("מקס סטוק") - שם הסניף מופיע בדרך כלל בתיאור העבודה, אז מחפשים אותו גם שם
   const logText = l=>[(l.work||[]).map(w=>w.desc).join(' '), l.companyNotes, l.clientNotes, l.site&&l.site.address, l.site&&l.site.notes].filter(Boolean).join(' ');
   const inText = (name, text)=>{
     const N = wlNameTokens(name); if(!N.length) return false;
@@ -2751,7 +2751,7 @@ function vasBillLogs(it){
   return wlogs.filter(l=>near.has(l.date) && siteOk(l)).sort(byNum);
 }
 function vasBillLogChipsHtml(it, sep){
-  return vasBillLogs(it).map(l=>`<span class="wlref wlref-link" role="button" title="יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} — לחיצה לפתיחת היומן" onclick="event.stopPropagation();printWlogHub('${l.id}')">יומן <b>${wlogNum(l.number)}</b> · ${escapeHtml(wlogShortDate(l.date))}</span>`).join(sep||' ');
+  return vasBillLogs(it).map(l=>`<span class="wlref wlref-link" role="button" title="יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} - לחיצה לפתיחת היומן" onclick="event.stopPropagation();printWlogHub('${l.id}')">יומן <b>${wlogNum(l.number)}</b> · ${escapeHtml(wlogShortDate(l.date))}</span>`).join(sep||' ');
 }
 async function wlogSetReview(id, status){
   const l = wlogs.find(x=>x.id===id); if(!l || !isOfficeRole() || !window.__vasapp) return;
@@ -2787,7 +2787,7 @@ function wlogReviewHtml(l){
     ${st==='rejected' && r.note ? `<div class="wl-note">סיבה: ${escapeHtml(r.note)}</div>` : ''}
   </div>`;
 }
-/* תמונות וחתימות שמורות באפליקציית השטח באוסף vas (מסמך אחד, או מפוצל ל-chunks) — אותה קריאה כמו שם */
+/* תמונות וחתימות שמורות באפליקציית השטח באוסף vas (מסמך אחד, או מפוצל ל-chunks) - אותה קריאה כמו שם */
 const wlogMediaCache = {};
 async function wlogLoadMedia(id){
   if(wlogMediaCache[id]) return wlogMediaCache[id];
@@ -2809,11 +2809,11 @@ async function wlogLoadMedia(id){
   }catch(e){ console.error(e); }
   return null;
 }
-/* הדפסה / PDF — אותו מסמך בדיוק כמו printWlog באפליקציית השטח (אותו מבנה ואותו עיצוב) */
+/* הדפסה / PDF - אותו מסמך בדיוק כמו printWlog באפליקציית השטח (אותו מבנה ואותו עיצוב) */
 async function printWlogHub(id){
   const l = wlogs.find(x=>x.id===id); if(!l) return;
   const w = window.open('', '_blank');
-  if(!w){ showToast('הדפדפן חסם חלון — אשרו חלונות קופצים'); return; }
+  if(!w){ showToast('הדפדפן חסם חלון - אשרו חלונות קופצים'); return; }
   w.document.write('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><title>מכין מסמך…</title></head><body style="font-family:Arial,sans-serif;padding:30px">מכין מסמך…</body></html>');
   let signImg = '';
   if(l.signId){ const d = await wlogLoadMedia(l.signId); if(d) signImg = d; }
@@ -2832,7 +2832,7 @@ async function printWlogHub(id){
   const nowTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
   w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8">
-    <title>יומן עבודה ${wlogNum(l.number)} — ${esc(wlogSiteName(l))}</title>
+    <title>יומן עבודה ${wlogNum(l.number)} - ${esc(wlogSiteName(l))}</title>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;800;900&display=swap" rel="stylesheet">
     <style>
       body{font-family:'Heebo',Arial,sans-serif;margin:0 auto;padding:26px;color:#1B1F2A;max-width:760px}
@@ -2889,8 +2889,8 @@ async function printWlogHub(id){
       <div><div class="t">הערות נציג החברה</div><div class="b">${esc(l.companyNotes||'')}</div></div>
     </div>
     <div class="sigs">
-      <div><div class="t">חתימת המזמין / המפקח${l.signName?' — '+esc(l.signName):''}</div><div class="b">${signImg?`<img src="${signImg}" alt="חתימה">`:''}</div></div>
-      <div><div class="t">נציג החברה — ${esc(l.createdByName||'')}</div><div class="b"></div></div>
+      <div><div class="t">חתימת המזמין / המפקח${l.signName?' - '+esc(l.signName):''}</div><div class="b">${signImg?`<img src="${signImg}" alt="חתימה">`:''}</div></div>
+      <div><div class="t">נציג החברה - ${esc(l.createdByName||'')}</div><div class="b"></div></div>
     </div>
     ${photosHtml}
     <div class="np"><button onclick="window.print()">הדפסה / שמירה כ-PDF</button></div>
@@ -2902,7 +2902,7 @@ function wlogCardHtml(l){
   const work = (l.work||[]).map(w=>`<tr><td>${escapeHtml(w.desc)}</td><td class="wl-num">${escapeHtml(String(w.qty==null?'':w.qty))} ${escapeHtml(w.unit||'')}</td></tr>`).join('');
   const crew = (l.crew||[]).map(c=>`<tr><td>${escapeHtml(c.name)}${c.note?` <span class="muted">· ${escapeHtml(c.note)}</span>`:''}</td><td class="wl-num">${c.from&&c.to?`<span class="muted ltr">${escapeHtml(c.from)}–${escapeHtml(c.to)}</span> · `:''}${escapeHtml(String(c.hours||0))} ש׳</td></tr>`).join('');
   const marks = [];
-  if(l.signId) marks.push('חתום' + (l.signName ? ' — ' + escapeHtml(l.signName) : ''));
+  if(l.signId) marks.push('חתום' + (l.signName ? ' - ' + escapeHtml(l.signName) : ''));
   else marks.push('<span class="wl-miss">בלי חתימת מזמין</span>');
   if(l.media && l.media.length) marks.push(l.media.length + ' תמונות');
   return `<div class="wl-card">
@@ -2982,7 +2982,7 @@ function renderWorklogsView(){
 /* ============================= יומני עבודה → חיוב → ארכיון =============================
    יומן עבודה שעובד מילא באופן יזום (לא חלק מקריאה/משימה שכבר נכנסה ל"חשבונות לשליחה")
    מצטבר כאן ברשימת "ממתינים לחיוב", מקובץ לפי אתר. הילה / בן מסמנים יומן אחד או כמה יחד
-   "הועבר לחיוב" עם מספר החשבונית (או "ללא חיוב") — ואז נוצר בשבילו פריט סגור בתיקיית hub_items
+   "הועבר לחיוב" עם מספר החשבונית (או "ללא חיוב") - ואז נוצר בשבילו פריט סגור בתיקיית hub_items
    (id קבוע wlbill_<id היומן>, סוג חשבון, source='vaslog') שעובר ישר לארכיון עם מספר החשבונית.
    שום דבר לא נכתב לאפליקציית השטח, כך שעריכת יומן שם לא מוחקת את סימון החיוב.
    יומן שמשויך (לפי אתר + תאריך) לעבודה שנסגרה באפליקציה מופיע עם החשבון שלה ולא כאן. */
@@ -3098,13 +3098,13 @@ function wlogOpenBillDialog(ids){
   const hrs = Math.round(logs.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
   const arg = escapeAttr(JSON.stringify(ids));
   showModal(`<div id="wlBillModal">
-    <div class="modal-head"><h2>הועבר לחיוב — ${logs.length===1?'יומן '+wlogNum(logs[0].number):logs.length+' יומנים'}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-head"><h2>הועבר לחיוב - ${logs.length===1?'יומן '+wlogNum(logs[0].number):logs.length+' יומנים'}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="sc-sum">${escapeHtml(sites.join(', '))}<br><span class="muted">${logs.map(l=>wlogNum(l.number)+' · '+wlogShortDate(l.date)).join(' &nbsp;|&nbsp; ')} · ${hrs} שעות</span></div>
     <label class="field"><b>מספר חשבונית</b><input type="text" id="wlbill_inv" maxlength="40" dir="ltr" placeholder="לדוגמה: 10234"></label>
     <p class="hint">${logs.length>1?'כל היומנים שנבחרו יירשמו על אותה חשבונית ויעברו לארכיון.':'היומן יעבור לארכיון עם מספר החשבונית.'}</p>
     <div class="modal-foot">
       <button type="button" class="btn btn-primary" onclick='wlogBillSubmit(${arg},"billed")'>שמירה והעברה לארכיון</button>
-      <button type="button" class="btn" title="אחריות / כלול בחוזה — עובר לארכיון בלי חשבונית" onclick='wlogBillSubmit(${arg},"none")'>ללא חיוב</button>
+      <button type="button" class="btn" title="אחריות / כלול בחוזה - עובר לארכיון בלי חשבונית" onclick='wlogBillSubmit(${arg},"none")'>ללא חיוב</button>
       <button type="button" class="btn btn-ghost" onclick="closeModal()">ביטול</button>
     </div></div>`);
   setTimeout(()=>{ const f = document.getElementById('wlbill_inv'); if(f) try{ f.focus(); }catch(e){} }, 30);
@@ -3121,15 +3121,15 @@ async function wlogBillSubmit(ids, kind){
     const site = wlogSiteName(l);
     const crew = (l.crew||[]).map(c=>`${c.name} ${c.hours||0} ש׳`).join(', ');
     const desc = [
-      `יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} — ${site}`,
-      (l.work||[]).map(w=>`• ${w.desc}${w.qty!=null&&w.qty!==''?` — ${w.qty} ${w.unit||''}`:''}`).join('\n'),
+      `יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} - ${site}`,
+      (l.work||[]).map(w=>`• ${w.desc}${w.qty!=null&&w.qty!==''?` - ${w.qty} ${w.unit||''}`:''}`).join('\n'),
       crew ? `עובדים: ${crew} (סה״כ ${wlogHours(l)} שעות)` : '',
       l.createdByName ? `מילא/ה: ${l.createdByName}` : '',
       kind==='billed' ? `הועבר לחיוב${inv?' · חשבונית '+inv:''}` : 'ללא חיוב',
     ].filter(Boolean).join('\n');
     const item = {
       id: wlogBillId(l.id), type:'invoice',
-      title: (`יומן ${wlogNum(l.number)} · ${site} · ${wlogShortDate(l.date)}` + (kind==='billed' ? (inv?` — חשבונית ${inv}`:'') : ' — ללא חיוב')).slice(0, VASBILL_TITLE_MAX),
+      title: (`יומן ${wlogNum(l.number)} · ${site} · ${wlogShortDate(l.date)}` + (kind==='billed' ? (inv?` - חשבונית ${inv}`:'') : ' - ללא חיוב')).slice(0, VASBILL_TITLE_MAX),
       desc, client: site, amount:'', time:'', assignee: who, priority:'normal', dueDate: today,
       status: kind==='billed' ? 'done' : 'cancelled', createdDate: today, activeDate: today,
       doneDate: today, doneAt: Date.now(), completedBy: who, rolloverCount:0,
@@ -3150,7 +3150,7 @@ async function wlogBillSubmit(ids, kind){
     updateWlogBadge(); render();
   }catch(err){
     console.error('worklog billing write failed', err);
-    showToast(err && err.code==='permission-denied' ? 'אין הרשאה לשמור — צריך לבדוק את הרשאות השרת' : 'השמירה נכשלה — נסו שוב');
+    showToast(err && err.code==='permission-denied' ? 'אין הרשאה לשמור - צריך לבדוק את הרשאות השרת' : 'השמירה נכשלה - נסו שוב');
   }
 }
 function wlogBillUndo(logId){
@@ -3169,7 +3169,7 @@ function wlogBillUndo(logId){
    שלוש המערכות על אותו פרויקט Firebase: אפליקציית השטח (vas/punch), הלו"ז השבועי (vas/schedule),
    ומרכז המשימות (hub_items). המנוע כאן רץ בכל מסך משרד/מנהל פתוח, ודואג ש:
    - כל קריאה / משימה פתוחה שמשובץ לה עובד (מהמשרד, ממנהל באפליקציה, או עובד שלקח אותה לעצמו)
-     מופיעה בלו"ז אצל כל מי ששובץ — בתאריך המתוכנן, ובלי תאריך: היום (ומתגלגלת ליום הבא עד שנסגרת).
+     מופיעה בלו"ז אצל כל מי ששובץ - בתאריך המתוכנן, ובלי תאריך: היום (ומתגלגלת ליום הבא עד שנסגרת).
    - החלפת עובד / שינוי תאריך באפליקציה או במרכז המשימות מזיזים את השורה בלו"ז.
    - הזזת השורה בלו"ז עצמו (תאריך אחר) מעדכנת חזרה את התאריך המתוכנן של הקריאה / המשימה.
    - קריאה שנסגרה / משימה שבוצעה מסומנות בלו"ז "הושלם".
@@ -3200,7 +3200,7 @@ function schFindWorker(workers, name){
   const exact = workers.find(w=>w.name===full); if(exact) return exact;
   const k = schNameKey(full); if(!k) return null;
   const byFirst = workers.filter(w=>schNameKey(w.name)===k);
-  return byFirst.length===1 ? byFirst[0] : null;   // שם פרטי משותף לכמה עובדים — לא מנחשים
+  return byFirst.length===1 ? byFirst[0] : null;   // שם פרטי משותף לכמה עובדים - לא מנחשים
 }
 /* מה צריך להיות בלו"ז, לפי שלושת המקורות */
 function schedSources(){
@@ -3211,12 +3211,12 @@ function schedSources(){
     const people = [c.technician].concat(Array.isArray(c.crew)?c.crew:[]).filter(Boolean);
     out.push({ key:'call:'+c.id, kind:'call', ref:c, people:[...new Set(people)], date: c.schedDate||'',
       done: SCH_CALL_DONE(c.status), active: ['בטיפול','המשך טיפול'].includes(c.status), statusText: c.status||'',
-      site: [c.customer, c.branch].filter(Boolean).join(' — ') || 'קריאת שירות', type:'קריאת שירות',
+      site: [c.customer, c.branch].filter(Boolean).join(' - ') || 'קריאת שירות', type:'קריאת שירות',
       notes: String(c.desc||'').split('\n')[0].slice(0,140) });
   });
   (punch.tasks||[]).forEach(t=>{
     if(!t || !t.id || !t.assignee) return;
-    // משימות פרויקט נכנסות ללו"ז רק כשיש להן תאריך יעד או שהן בטיפול — אחרת לו"ז "היום" מוצף ברשימת הליקויים
+    // משימות פרויקט נכנסות ללו"ז רק כשיש להן תאריך יעד או שהן בטיפול - אחרת לו"ז "היום" מוצף ברשימת הליקויים
     if(!t.due && !['בטיפול','המשך טיפול'].includes(t.status) && !SCH_TASK_DONE(t.status)) return;
     out.push({ key:'task:'+t.id, kind:'task', ref:t, people:[t.assignee], date: t.due||'',
       done: SCH_TASK_DONE(t.status), active: ['בטיפול','המשך טיפול'].includes(t.status), statusText: t.status||'',
@@ -3232,7 +3232,7 @@ function schedSources(){
   });
   return out;
 }
-/* מחשב את הלו"ז החדש מתוך המצב בשרת. מחזיר { sched, back } — back = עדכוני תאריך חזרה למקורות */
+/* מחשב את הלו"ז החדש מתוך המצב בשרת. מחזיר { sched, back } - back = עדכוני תאריך חזרה למקורות */
 function schedCompute(server){
   const today = todayStr();
   const jobs = JSON.parse(JSON.stringify(server.jobs||{}));
@@ -3251,7 +3251,7 @@ function schedCompute(server){
       return;
     }
     if(!src.people.length){ ex.forEach(({dk,j})=>removeJob(dk,j.id)); return; } // שיבוץ בוטל
-    // תאריך רצוי: המתוכנן; עבודה פתוחה שהתאריך שלה עבר (או בלי תאריך) — מופיעה היום, עד שנסגרת
+    // תאריך רצוי: המתוכנן; עבודה פתוחה שהתאריך שלה עבר (או בלי תאריך) - מופיעה היום, עד שנסגרת
     const pend = schedBackPending[src.key];
     if(pend){ if(pend.date===src.date || Date.now()-pend.at>120000) delete schedBackPending[src.key]; else src.date = pend.date; }
     const want = src.date && src.date>=today ? src.date : today;
@@ -3284,13 +3284,13 @@ function schedCompute(server){
     });
     ex.forEach(({dk,j})=>{ if(!wantIds.has(j.workerId)) removeJob(dk, j.id); });     // עובד שהוחלף
   });
-  // שורות מקושרות שהמקור שלהן כבר לא קיים / לא משובץ (נמחק, הוסר עובד, משימת משרד שנשלחה לאפליקציה) — יורדות מהלו"ז.
+  // שורות מקושרות שהמקור שלהן כבר לא קיים / לא משובץ (נמחק, הוסר עובד, משימת משרד שנשלחה לאפליקציה) - יורדות מהלו"ז.
   // שורה שכבר הושלמה נשארת כהיסטוריה.
   const live = new Set(seenKeys);
   const pun = vasBillData || {};
   const punchOk = ((pun.calls||[]).length + (pun.tasks||[]).length) > 0, hubOk = state.items.length > 0;
   flat.forEach((arr, key)=>{ if(live.has(key)) return;
-    const kind = key.split(':')[0]; if(kind==='hub' ? !hubOk : !punchOk) return;   // נתונים עוד לא נטענו — לא מוחקים
+    const kind = key.split(':')[0]; if(kind==='hub' ? !hubOk : !punchOk) return;   // נתונים עוד לא נטענו - לא מוחקים
     arr.forEach(({dk,j})=>{ if(j.status!=='done') removeJob(dk, j.id); }); });
   return { sched: { ...server, jobs, workers }, back };
 }
@@ -3342,9 +3342,9 @@ async function schedWriteBack(src, date){
 
 /* ============================= תמונת מצב למנהל + עדכונים מהשטח + דוח יומי =============================
    ספי "תקוע" (ימי עבודה, בלי שישי/שבת):
-   קריטי פתוח — יום עבודה · חשבון לשליחה — 2 · משימה/תזכורת — 2 ימים אחרי היעד או נדחתה 3 פעמים
-   · בקשת רכש — 3 · המתנה שתאריכה עבר ועדיין פתוח · קריאה בלי טכנאי — יום · קריאה שהתאריך המתוכנן שלה עבר
-   · יומן עבודה שלא נבדק — 2 · יומן שממתין לחיוב — 10. */
+   קריטי פתוח - יום עבודה · חשבון לשליחה - 2 · משימה/תזכורת - 2 ימים אחרי היעד או נדחתה 3 פעמים
+   · בקשת רכש - 3 · המתנה שתאריכה עבר ועדיין פתוח · קריאה בלי טכנאי - יום · קריאה שהתאריך המתוכנן שלה עבר
+   · יומן עבודה שלא נבדק - 2 · יומן שממתין לחיוב - 10. */
 const STUCK = { critical:1, invoice:2, lateDue:2, rolled:3, purchase:3, callNoTech:1, logReview:2, logBill:10 };
 function bizDaysSince(d, today){
   if(!d) return 0;
@@ -3358,7 +3358,7 @@ function officePeople(){
   return (state.users||[]).filter(u=>u.active!==false && (u.role==='office' || u.role==='manager') && !isOwnerEmail(u.id));
 }
 function itemOpenedOn(it){ return it.activeDate || it.createdDate || ''; }
-/* כל מה שדורש התערבות — רשימה אחת, מהחמור לקל */
+/* כל מה שדורש התערבות - רשימה אחת, מהחמור לקל */
 function interventionList(){
   const today = todayStr(), out = [];
   state.items.filter(isOpenStatus).forEach(it=>{
@@ -3375,7 +3375,7 @@ function interventionList(){
   });
   const punch = vasBillData || {};
   (punch.calls||[]).filter(c=>c && c.status!=='נסגרה').forEach(c=>{
-    const t = `${c.customer||'קריאה'} — ${String(c.desc||'').split('\n')[0]}`.slice(0,120);
+    const t = `${c.customer||'קריאה'} - ${String(c.desc||'').split('\n')[0]}`.slice(0,120);
     if(!c.technician && bizDaysSince(c.created, today)>=STUCK.callNoTech) out.push({ src:'call', id:c.id, who:'משרד', title:t, why:'קריאה בלי טכנאי משובץ', days: bizDaysSince(c.created, today), sev:1 });
     else if(c.schedDate && c.schedDate<today) out.push({ src:'call', id:c.id, who:c.technician||'—', title:t, why:`תוכננה ל-${heDate(c.schedDate)} ועדיין פתוחה`, days: bizDaysSince(c.schedDate, today), sev:1 });
   });
@@ -3422,7 +3422,7 @@ function officeDayHtml(){
     </div>`;
   }).join('')}</div>`;
 }
-/* מה קרה בשטח היום — דיווחים, סגירות, יומנים */
+/* מה קרה בשטח היום - דיווחים, סגירות, יומנים */
 function fieldFeedItems(day){
   day = day || todayStr();
   const punch = vasBillData || {}, out = [];
@@ -3453,13 +3453,13 @@ window.vasDigest = function(){
   const h2 = t=>`<h2 style="font-size:16px;margin:22px 0 8px;color:#1e293b">${t}</h2>`;
   const table = (heads, rows)=> rows.length ? `<table style="border-collapse:collapse;width:100%;font-size:14px" dir="rtl"><tr>${heads.map(h=>`<th ${th}>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td ${td}>${c}</td>`).join('')}</tr>`).join('')}</table>` : '<div style="color:#64748b">—</div>';
   let html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#0f172a;max-width:760px">
-    <h1 style="font-size:19px;margin:0 0 4px">סיכום יום — ${E(new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'}))}</h1>
+    <h1 style="font-size:19px;margin:0 0 4px">סיכום יום - ${E(new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'}))}</h1>
     <div style="color:#64748b;font-size:13px">מרכז המשימות · VAS</div>`;
   const textLines = [`סיכום יום ${new Date().toLocaleDateString('he-IL')}`];
   officePeople().forEach(u=>{
     const s = ttStats(u);
     const left = s.open.filter(i=>!isWaiting(i, today) && (!i.dueDate || i.dueDate<=today));
-    html += h2(`${E(u.name)} — נסגרו ${s.doneToday.length}, נשארו ${left.length}`);
+    html += h2(`${E(u.name)} - נסגרו ${s.doneToday.length}, נשארו ${left.length}`);
     html += table(['נסגר היום','סוג','שעה'], s.doneToday.map(i=>[E(i.title), E(TYPE_LABEL[i.type]||''), i.doneAt?new Date(i.doneAt).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'']));
     if(left.length) html += `<div style="margin-top:8px;color:#475569;font-size:13px">נשאר פתוח: ${left.slice(0,10).map(i=>E(i.title)).join(' · ')}${left.length>10?` ועוד ${left.length-10}`:''}</div>`;
     textLines.push(`${u.name}: נסגרו ${s.doneToday.length}, נשארו ${left.length}`);
@@ -3471,7 +3471,7 @@ window.vasDigest = function(){
   html += table(['סוג','איפה','מה','מי','סטטוס'], feed.map(x=>[x.kind, E(x.where||''), E(String(x.what||'').slice(0,90)), E(x.who||''), E(x.status||'')]));
   html += `<div style="margin-top:22px;font-size:13px"><a href="${HUB_PUBLIC_URL}">פתיחת מרכז המשימות</a></div></div>`;
   textLines.push(`דורש התערבות: ${iv.length}`, `מהשטח היום: ${feed.length}`);
-  return { subject: `סיכום יום ${new Date().toLocaleDateString('he-IL')} — ${iv.length} דורשים התערבות`, html, text: textLines.join('\n'),
+  return { subject: `סיכום יום ${new Date().toLocaleDateString('he-IL')} - ${iv.length} דורשים התערבות`, html, text: textLines.join('\n'),
     ready: !!(state.items.length && vasBillData && wlogLoaded) };
 };
 
@@ -3489,21 +3489,21 @@ window.vasWeekCheck = function(){
   const empty = days.filter(d=>!(S.jobs[d]||[]).some(live));
   const td = 'style="padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:center"';
   let html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#0f172a;max-width:760px">
-    <h1 style="font-size:19px;margin:0 0 4px">הלו"ז של השבוע הבא — ${E(wlogShortDate(days[0]))} עד ${E(wlogShortDate(days[4]))}</h1>
+    <h1 style="font-size:19px;margin:0 0 4px">הלו"ז של השבוע הבא - ${E(wlogShortDate(days[0]))} עד ${E(wlogShortDate(days[4]))}</h1>
     <table style="border-collapse:collapse;width:100%;font-size:14px;margin-top:12px" dir="rtl"><tr><th ${td}>עובד</th>${days.map(d=>`<th ${td}>${E(new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'}))} ${E(d.slice(8))}.${E(d.slice(5,7))}</th>`).join('')}</tr>
     ${byWorker.map(w=>`<tr><td ${td} style="text-align:right">${E(w.name)}</td>${w.n.map(x=>`<td ${td}>${x||'<span style="color:#b91c1c">—</span>'}</td>`).join('')}</tr>`).join('')}</table>`;
   const sec = (t, list)=> list.length ? `<h2 style="font-size:16px;margin:20px 0 6px">${t} (${list.length})</h2><ul style="margin:0;padding-right:18px">${list.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
   html += sec('עובדים בלי שום שיבוץ', idle.map(E));
   html += sec('ימים בלי אף עבודה בלו"ז', empty.map(d=>E(wlogDayLabel(d))));
-  html += sec('קריאות פתוחות בלי טכנאי', noTech.map(c=>E(`${c.customer||''} — ${String(c.desc||'').split('\n')[0]}`)));
-  html += sec('קריאות עם טכנאי אבל בלי תאריך', noDate.map(c=>E(`${c.customer||''} — ${c.technician}`)));
+  html += sec('קריאות פתוחות בלי טכנאי', noTech.map(c=>E(`${c.customer||''} - ${String(c.desc||'').split('\n')[0]}`)));
+  html += sec('קריאות עם טכנאי אבל בלי תאריך', noDate.map(c=>E(`${c.customer||''} - ${c.technician}`)));
   html += `<div style="margin-top:20px;font-size:13px"><a href="https://avishayvas.github.io/vas-schedule/">פתיחת הלו"ז השבועי</a> · <a href="${HUB_PUBLIC_URL}">מרכז המשימות</a></div></div>`;
-  return { subject: `לו"ז שבוע הבא — ${idle.length} עובדים בלי שיבוץ, ${noTech.length+noDate.length} קריאות לא מתוזמנות`, html, ready: !!(schedData && vasBillData) };
+  return { subject: `לו"ז שבוע הבא - ${idle.length} עובדים בלי שיבוץ, ${noTech.length+noDate.length} קריאות לא מתוזמנות`, html, ready: !!(schedData && vasBillData) };
 };
 
 /* ============================= דוח שעות (טכנאי / צוות) =============================
-   מקור: אפליקציית השטח — מסמך vas/checkins (התחלת / סיום יום, היעדרויות) + "הגעתי לאתר" / "סיום עבודה באתר"
-   בקריאות ובמשימות. החישוב זהה לדוח ימי העבודה באפליקציה (workdays) — אם משנים כאן, לשנות גם שם. */
+   מקור: אפליקציית השטח - מסמך vas/checkins (התחלת / סיום יום, היעדרויות) + "הגעתי לאתר" / "סיום עבודה באתר"
+   בקריאות ובמשימות. החישוב זהה לדוח ימי העבודה באפליקציה (workdays) - אם משנים כאן, לשנות גם שם. */
 const HOURS_VIEWERS = ['אבישי','הילה','בן בר-גיל','בן'];
 let hrsCheckins = null, hrsLoading = false, hrsErr = '';
 const hrsState = { period:'month', from:'', to:'', who:'' };
@@ -3642,7 +3642,7 @@ function renderHoursView(){
         <button class="btn btn-sm btn-primary" onclick="hrsPrint()">הדפסה / PDF</button>
       </span>
     </div>
-    <div class="hint" style="margin-bottom:12px">${heDate(R.from)} עד ${heDate(R.to)} · שעות מחושבות מהתחלה לסיום יום, בניכוי הפסקות שסומנו. יום בלי "סיום יום" נסגר לפי "סיום עבודה באתר", ואם אין — נספר 0 ומסומן.</div>`;
+    <div class="hint" style="margin-bottom:12px">${heDate(R.from)} עד ${heDate(R.to)} · שעות מחושבות מהתחלה לסיום יום, בניכוי הפסקות שסומנו. יום בלי "סיום יום" נסגר לפי "סיום עבודה באתר", ואם אין - נספר 0 ומסומן.</div>`;
   html += `<div class="cp-card"><div class="cp-title">סיכום</div>
     <table class="hrs-table"><thead><tr><th>עובד</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>ממוצע ליום</th><th>היעדרויות</th><th>ימים בלי החתמה</th><th>ימים בלי סיום</th></tr></thead><tbody>
     ${R.people.map(p=>`<tr class="${hrsState.who?'':'rowlink'}" ${hrsState.who?'':`onclick="hrsState.who='${escapeAttr(p.name)}';render()"`}>
@@ -3652,7 +3652,7 @@ function renderHoursView(){
     </tbody></table></div>`;
   if(hrsState.who){
     const p = R.people[0];
-    html += `<div class="cp-card"><div class="cp-title">${escapeHtml(p.name)} — פירוט ימים</div>${hrsDetailTable(p)}</div>`;
+    html += `<div class="cp-card"><div class="cp-title">${escapeHtml(p.name)} - פירוט ימים</div>${hrsDetailTable(p)}</div>`;
   }
   return html;
 }
@@ -3669,7 +3669,7 @@ function hrsExcel(){
   const lines = [['עובד','תאריך','יום','כניסה','יציאה','שעות','שעות (עשרוני)','הערה'].map(q).join(',')];
   R.people.forEach(p=>{
     p.rows.forEach(r=>lines.push([p.name, wlogFmtDate(r.d), HRS_DOW[r.dow], r.start, r.end, r.mins?hrsFmt(r.mins):'', r.mins?(r.mins/60).toFixed(2):'', r.note].map(q).join(',')));
-    lines.push([p.name+' — סה״כ', '', '', '', '', hrsFmt(p.sum.mins), (p.sum.mins/60).toFixed(2), `${p.sum.days} ימי עבודה${Object.keys(p.sum.abs).length?' · '+hrsAbsText(p.sum.abs):''}`].map(q).join(','));
+    lines.push([p.name+' - סה״כ', '', '', '', '', hrsFmt(p.sum.mins), (p.sum.mins/60).toFixed(2), `${p.sum.days} ימי עבודה${Object.keys(p.sum.abs).length?' · '+hrsAbsText(p.sum.abs):''}`].map(q).join(','));
   });
   const blob = new Blob(['﻿'+lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
   const a = document.createElement('a');
@@ -3690,10 +3690,10 @@ function hrsPrint(){
     <tr class="tot"><td colspan="4">סה״כ ${p.sum.days} ימי עבודה</td><td class="num">${hrsFmt(p.sum.mins)}</td><td>${escapeHtml(hrsAbsText(p.sum.abs))}</td></tr></table>
     <div class="sign"><span>חתימת העובד: ____________</span><span>אישור מנהל: ____________</span></div>`;
   const head = t=>`<h1>${t}</h1><div class="sub">ש.ו טכנולוגיות ביטחון בע״מ (VAS) · ${wlogFmtDate(R.from)} עד ${wlogFmtDate(R.to)} · הופק ${new Date().toLocaleDateString('he-IL')}</div>`;
-  let body = hrsState.who ? head('דוח שעות — '+escapeHtml(hrsState.who)) + detail(R.people[0])
-    : head('דוח שעות — צוות') + summary + R.people.map(p=>`<div class="brk">${head('דוח שעות — '+escapeHtml(p.name))}${detail(p)}</div>`).join('');
+  let body = hrsState.who ? head('דוח שעות - '+escapeHtml(hrsState.who)) + detail(R.people[0])
+    : head('דוח שעות - צוות') + summary + R.people.map(p=>`<div class="brk">${head('דוח שעות - '+escapeHtml(p.name))}${detail(p)}</div>`).join('');
   const w = window.open('', '_blank');
-  if(!w){ showToast('הדפדפן חסם חלון חדש — יש לאשר חלונות קופצים לאתר'); return; }
+  if(!w){ showToast('הדפדפן חסם חלון חדש - יש לאשר חלונות קופצים לאתר'); return; }
   w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח שעות</title><style>${css}</style></head><body>${body}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
 }
@@ -3817,7 +3817,7 @@ function confirmNewCall(){
   }).catch(e=>{
     console.error('service call create failed', e);
     if(btn){ btn.disabled = false; btn.textContent = 'אישור ושליחה לאפליקציה'; }
-    showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'השליחה לאפליקציה נכשלה — נסו שוב');
+    showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'השליחה לאפליקציה נכשלה - נסו שוב');
   });
 }
 function saveCallEdit(id, f){
@@ -3842,7 +3842,7 @@ function saveCallEdit(id, f){
   }).catch(e=>{
     console.error('service call update failed', e);
     if(btn){ btn.disabled = false; btn.textContent = 'שמירה ועדכון באפליקציה'; }
-    showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'העדכון נכשל — נסו שוב');
+    showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'העדכון נכשל - נסו שוב');
   });
 }
 function renderCallsView(){
@@ -3931,7 +3931,7 @@ function updateNavBadges(){
 }
 
 /* ============================= TODAY VIEW ============================= */
-/* The lists the "הפוקוס שלי" screen shows — shared by renderTodayView() and the print feature so the
+/* The lists the "הפוקוס שלי" screen shows - shared by renderTodayView() and the print feature so the
    paper version always contains exactly what is on screen (same role visibility / filters).
    Mine only: critical (any date) → overdue by DUE DATE → the rest (urgent first). Timed reminders of
    today keep their own strip; other people's open items go to a collapsed "של אחרים" (manager/office). */
@@ -3948,7 +3948,7 @@ function todayViewData(){
   const field = state.currentUserRole==='field';
   const items = visibleItemsForRole(state.items);
   // purchase requests (בקשות רכש) live in their own highlighted section below, never in the everyday lists
-  // שלוש רשימות: "לביצוע היום" (open), "ממתין למישהו" (waiting) ו"לחיוב" (billQ) — שתי האחרונות לא מופיעות ברשימת היום
+  // שלוש רשימות: "לביצוע היום" (open), "ממתין למישהו" (waiting) ו"לחיוב" (billQ) - שתי האחרונות לא מופיעות ברשימת היום
   const openAll = items.filter(i=>isOpenStatus(i) && i.type!=='purchase');
   const billQ = field ? [] : openAll.filter(isBillQueue);
   const billMine = billQ.filter(i=>!!me && i.assignee===me);
@@ -4007,7 +4007,7 @@ function renderTodayView(){
   {
     const billN = d.billMine.length || (state.currentUserRole==='manager' ? d.billQ.length : 0);
     if(billN) html += `<div class="pay-banner" id="todayBillLine"><span></span>
-      <div><b>${billN} עבודות ממתינות לחיוב</b>${d.billMine.length?'':' אצל הצוות'} — ברשימה נפרדת, לא חלק מהמשימות של היום</div>
+      <div><b>${billN} עבודות ממתינות לחיוב</b>${d.billMine.length?'':' אצל הצוות'} - ברשימה נפרדת, לא חלק מהמשימות של היום</div>
       <button class="btn btn-sm" onclick="setView('invoices')">לרשימת החיוב</button></div>`;
   }
   if(d.waiting.length){
@@ -4109,7 +4109,7 @@ function waitBtnHtml(it){
   if(!canWait(it)) return '';
   return isWaiting(it)
     ? `<button type="button" class="btn btn-sm" data-act="unwait" onclick="event.stopPropagation(); clearWaiting('${it.id}')">החזר לביצוע</button>`
-    : `<button type="button" class="btn btn-sm" data-act="wait" title="מחכים למישהו אחר — הפריט יוצא מהרשימה וחוזר בתאריך שתקבעו" onclick="event.stopPropagation(); openWaitDialog('${it.id}')">ממתין…</button>`;
+    : `<button type="button" class="btn btn-sm" data-act="wait" title="מחכים למישהו אחר - הפריט יוצא מהרשימה וחוזר בתאריך שתקבעו" onclick="event.stopPropagation(); openWaitDialog('${it.id}')">ממתין…</button>`;
 }
 function waitRowHtml(it){
   return `<div class="wait-row" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
@@ -4150,7 +4150,7 @@ function saveWaiting(id){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(until) || until<=todayStr()){ showToast('תאריך הבדיקה צריך להיות ממחר והלאה'); return; }
   it.waiting = { who, until, by: state.currentUser||'', at: todayStr() };
   it.activeDate = until; it.rolloverCount = 0;
-  addLog(it, `ממתין ל${who} — חוזר לרשימה ב-${printFmtDate(until)} (ע״י ${state.currentUser||'—'})`);
+  addLog(it, `ממתין ל${who} - חוזר לרשימה ב-${printFmtDate(until)} (ע״י ${state.currentUser||'—'})`);
   writeItemPatch(id, { waiting: it.waiting, activeDate: until, rolloverCount: 0, log: it.log });
   closeModal(); render();
   showToast('עבר ל"ממתין למישהו"');
@@ -4180,7 +4180,7 @@ function maybeShowFocusIntro(){
       <li><b>משימה או תזכורת לתאריך עתידי</b>מזינים תאריך יעד, והפריט לא יושב מול העיניים עד אז. הוא יקפוץ ב"לביצוע היום" בתאריך שנקבע.</li>
       <li><b>3. לחיוב</b>עבודות שהסתיימו וממתינות לחשבונית כבר לא מופיעות ברשימת היום. הן מרוכזות ב"חשבונות לשליחה", ובמסך הזה מופיעה רק שורה אחת עם המספר שלהן.</li>
     </ul>
-    <p class="hint">כלל אצבע: פריט שנשאר ברשימה יותר מיום — או שסוגרים אותו, או שמעבירים ל"ממתין" עם תאריך.</p>
+    <p class="hint">כלל אצבע: פריט שנשאר ברשימה יותר מיום - או שסוגרים אותו, או שמעבירים ל"ממתין" עם תאריך.</p>
     <div class="modal-foot">
       <button type="button" class="btn btn-primary" id="focusIntroOk" onclick="try{localStorage.setItem(FOCUS_INTRO_KEY + state.currentUserId, todayStr());}catch(e){} closeModal(); setView('today');">הבנתי</button>
     </div>
@@ -4192,11 +4192,11 @@ function nextStepBtnsHtml(it){
   const doneLbl = String(statusLabel(it,'done')).replace(/\s*✓$/,'');
   return `<span class="ns-btns" onclick="event.stopPropagation()">
     ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
-    <button type="button" class="btn btn-sm btn-done" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(doneLbl)}</button>
+    <button type="button" class="btn btn-sm btn-done" data-act="done" title="סגירת הפריט - יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(doneLbl)}</button>
     ${waitBtnHtml(it)}
   </span>`;
 }
-/* "נסגר היום" — what was closed today stays visible at the bottom of its list; from tomorrow it lives only in the archive */
+/* "נסגר היום" - what was closed today stays visible at the bottom of its list; from tomorrow it lives only in the archive */
 function closedTodayFoldHtml(types){
   const today = todayStr();
   const list = visibleItemsForRole(state.items).filter(i=>types.includes(i.type) && (i.status==='done'||i.status==='cancelled') && i.doneDate===today)
@@ -4207,7 +4207,7 @@ function closedTodayFoldHtml(types){
     <div class="done-list">${list.map(doneRowHtml).join('')}</div>
   </details>`;
 }
-/* quick "✓ בוצע" / "בטיפול" on compact cards — the regular setStatus() path (log + Firestore + vas-app sync) */
+/* quick "✓ בוצע" / "בטיפול" on compact cards - the regular setStatus() path (log + Firestore + vas-app sync) */
 function quickStatus(ev, id, status){
   if(ev && ev.stopPropagation) ev.stopPropagation();
   const it = state.items.find(i=>i.id===id);
@@ -4242,12 +4242,12 @@ function quickToggleReminder(id){
    client = supplier, desc = items & quantities, site = project/site, dueDate = needed-by,
    priority = urgency, amount = optional estimated cost (NOT counted in the income/expense
    report), plus requestedBy and ackBy/ackAt (the assignee's "I saw it" acknowledgment).
-   Manager/office only — part of FINANCIAL_TYPES, so field never loads, sees or creates it. */
+   Manager/office only - part of FINANCIAL_TYPES, so field never loads, sees or creates it. */
 let purchaseSeenIds = null; // ids already announced to this user as "pending my acknowledgment" (null = not baselined yet)
 let purchaseAckIds = [];    // ids listed in the acknowledgment popup currently shown
 
 function isOpenStatus(i){ return i.status==='todo' || i.status==='doing'; }
-const RETIRED_TYPES = ['quote','supplier_bill']; // מנוהל בבנארית — לא פותחים חדשים מכאן (פריטים ישנים נשארים בארכיון)
+const RETIRED_TYPES = ['quote','supplier_bill']; // מנוהל בבנארית - לא פותחים חדשים מכאן (פריטים ישנים נשארים בארכיון)
 function typesForRole(){
   return (state.currentUserRole==='field' ? ALL_ITEM_TYPES.filter(t=>!FINANCIAL_TYPES.includes(t)) : ALL_ITEM_TYPES.slice()).filter(t=>!RETIRED_TYPES.includes(t));
 }
@@ -4324,7 +4324,7 @@ function purchaseQuickStatus(ev, id, status){
   const wasOpen = overlayShown();
   setStatus(id, status);
   if(!wasOpen) closeModal();
-  showToast(status==='doing' ? 'סומן כהוזמן — ממתין לאספקה' : 'סומן כהתקבל ✓');
+  showToast(status==='doing' ? 'סומן כהוזמן - ממתין לאספקה' : 'סומן כהתקבל ✓');
 }
 
 let purchaseSearch = '';
@@ -4391,7 +4391,7 @@ function purchasesListHtml(){
 function purchaseDetailHeadHtml(it){
   const needsMyAck = !it.ackBy && !!it.assignee && it.assignee===state.currentUser && isOpenStatus(it);
   return `<div class="hint" style="margin-top:-4px">ביקש/ה: <b style="color:var(--text)">${escapeHtml(it.requestedBy||'—')}</b> · ${purchaseAckHtml(it)||'<span class="muted">לא משויך</span>'}</div>
-    ${needsMyAck?`<div style="margin-bottom:14px"><button class="btn btn-purchase btn-sm" onclick="ackPurchases(['${it.id}'], true)">ראיתי — אטפל בזה</button></div>`:''}`;
+    ${needsMyAck?`<div style="margin-bottom:14px"><button class="btn btn-purchase btn-sm" onclick="ackPurchases(['${it.id}'], true)">ראיתי - אטפל בזה</button></div>`:''}`;
 }
 
 /* ---------- "notice it": acknowledgment popup for the assignee ---------- */
@@ -4418,7 +4418,7 @@ function purchaseAckModalHtml(list){
       <button class="btn btn-sm" onclick="openDetail('${it.id}')">פתח את הבקשה</button>
     </div>`).join('')}
     <div class="modal-foot">
-      <button class="btn btn-purchase" id="purchaseAckBtn" onclick="ackPurchases(purchaseAckIds)">ראיתי — אטפל בזה</button>
+      <button class="btn btn-purchase" id="purchaseAckBtn" onclick="ackPurchases(purchaseAckIds)">ראיתי - אטפל בזה</button>
       <button class="btn" onclick="closeModal()">אחר כך</button>
     </div>
   </div>`;
@@ -4464,7 +4464,7 @@ function ackPurchases(ids, fromDetail){
   purchaseAckIds = [];
   if(fromDetail && last) showModal(detailHtml(last)); else closeModal();
   render();
-  if(count) showToast(count===1 ? 'סומן כנצפה — המבקש/ת יראו שראית' : `${count} בקשות סומנו כנצפו`);
+  if(count) showToast(count===1 ? 'סומן כנצפה - המבקש/ת יראו שראית' : `${count} בקשות סומנו כנצפו`);
 }
 /* called on every hub_items snapshot: baselines on the first one, then announces newly-arrived
    requests / nudges for the current user (toast + popup, never on top of another open modal) */
@@ -4494,11 +4494,11 @@ function notePurchaseSnapshot(isLogin){
   if(attentionPopupOpen()){ const html = attentionModalHtml(); if(html) showModal(html); } // already open: refresh the list in place
   else whenModalFree(maybeShowPurchaseAckPopup);
 }
-/* at login — ONE modal at a time, in this order:
+/* at login - ONE modal at a time, in this order:
    1. morning briefing (first login of the day on this device; it also carries what the old
-      once-a-day overdue alert showed — rolled-over team items + upcoming supplier payments — so that
+      once-a-day overdue alert showed - rolled-over team items + upcoming supplier payments - so that
       alert is no longer queued separately),
-   2. the attention popup (critical items assigned to me — every login —, purchase requests waiting
+   2. the attention popup (critical items assigned to me - every login —, purchase requests waiting
       for "ראיתי", nudges). Critical rows the briefing already listed are not repeated right after it. */
 function showLoginPopups(){
   lastCriticalPopupAt = 0; skipCriticalInAttention = false;
@@ -4508,11 +4508,11 @@ function showLoginPopups(){
 }
 
 /* ============================= NUDGES (נדנוד) =============================
-   item.nudge = { by, byId, at(ms), msg, auto, ackAt:null|ms, ackBy:null|name } — only the latest one is
+   item.nudge = { by, byId, at(ms), msg, auto, ackAt:null|ms, ackBy:null|name } - only the latest one is
    kept (a new nudge replaces it); item.nudgeCount counts every nudge ever sent. Sent by manager/office
    (button in the detail modal, bulk per person on the team / today screens) or automatically when
    someone other than the assignee raises urgency / moves the due date earlier / reassigns (saveDetail).
-   The assignee sees them in the attention popup (above) and acknowledges with "ראיתי — אטפל בזה".
+   The assignee sees them in the attention popup (above) and acknowledges with "ראיתי - אטפל בזה".
    All writes go through the same single-item updateDoc path (bulk: writeBatch), so the hub_ rules hold:
    field users only ever update their own task/reminder items. */
 const NUDGE_COOLDOWN_MS = 10*60*1000;
@@ -4527,7 +4527,7 @@ function myActiveNudges(){
   if(!state.currentUser) return [];
   return state.items.filter(i=>nudgeActive(i) && !!i.assignee && i.assignee===state.currentUser);
 }
-/* nudges for the popup — a purchase request already listed in the purchase section isn't listed twice */
+/* nudges for the popup - a purchase request already listed in the purchase section isn't listed twice */
 function pendingNudgeAcks(){
   const pIds = new Set(pendingPurchaseAcks().map(i=>i.id));
   myOpenCriticals().forEach(i=>pIds.add(i.id)); // critical items have their own section (with their nudge line)
@@ -4564,12 +4564,12 @@ function nudgeRecent(it){ return !!(it && it.nudge && it.nudge.at && (Date.now()
 function nudgeSeenStatusHtml(it){
   if(!it || !it.nudge || !it.nudge.at) return '';
   if(it.nudge.ackAt) return `<span class="ack-flag" title="${escapeAttr(fmtNudgeTime(it.nudge.ackAt))}">נדנוד נראה ע״י ${escapeHtml(it.nudge.ackBy||'—')}</span>`;
-  return isOpenStatus(it) ? `<span class="ack-wait">נדנוד — עדיין לא נראה</span>` : '';
+  return isOpenStatus(it) ? `<span class="ack-wait">נדנוד - עדיין לא נראה</span>` : '';
 }
 function nudgeBadgeHtml(it){
   if(!nudgeActive(it)) return '';
   const n = it.nudge;
-  const tip = `נדנוד מ${n.by||'—'} · ${fmtNudgeTime(n.at)}${n.msg?' — '+n.msg:''} · עדיין לא נראה`;
+  const tip = `נדנוד מ${n.by||'—'} · ${fmtNudgeTime(n.at)}${n.msg?' - '+n.msg:''} · עדיין לא נראה`;
   return `<span class="nudge-badge" title="${escapeAttr(tip)}">נדנוד</span>`;
 }
 
@@ -4615,7 +4615,7 @@ function buildWhatsAppUrl(phone, text){
 function nudgeWaTextSingle(it, msg){
   const firstName = String(it.assignee||'').trim();
   const due = it.dueDate ? ` (${printFmtDate(it.dueDate)})` : '';
-  return `היי ${firstName}, תזכורת מ${state.currentUser||'המשרד'}: ${it.title}${due}${msg?` — ${msg}`:''}. לפרטים: ${HUB_PUBLIC_URL}`;
+  return `היי ${firstName}, תזכורת מ${state.currentUser||'המשרד'}: ${it.title}${due}${msg?` - ${msg}`:''}. לפרטים: ${HUB_PUBLIC_URL}`;
 }
 function nudgeWaTextBulk(name, items, msg){
   const L = [`היי ${name}, תזכורת מ${state.currentUser||'המשרד'} על ${items.length===1?'פריט פתוח אחד':items.length+' פריטים פתוחים'}:`];
@@ -4645,7 +4645,7 @@ function nudgeDetailHtml(it){
       <span>נודנד ע״י <b>${escapeHtml(n.by||'—')}</b> · ${escapeHtml(fmtNudgeTime(n.at))}${seen}</span>
       ${(it.nudgeCount||0)>1?`<span class="muted">(${Number(it.nudgeCount)} נדנודים עד היום)</span>`:''}
       ${n.msg?`<span class="nb-msg">${n.auto?'שינוי: ':''}${escapeHtml(n.msg)}</span>`:''}
-      ${mine?`<button class="btn btn-sm btn-nudge" id="nudgeAckDetailBtn" onclick="ackNudges(['${it.id}'], true)">ראיתי — אטפל בזה</button>`:''}
+      ${mine?`<button class="btn btn-sm btn-nudge" id="nudgeAckDetailBtn" onclick="ackNudges(['${it.id}'], true)">ראיתי - אטפל בזה</button>`:''}
     </div>`;
   }
   if(canSendNudge(it)){
@@ -4675,10 +4675,10 @@ function showNudgeDialog(id){
   currentDetailItemId = null; // the vas-app live refresh must not redraw the detail over this dialog
   showModal(`<div id="nudgeModal">
     <div class="modal-head"><h2>נדנוד ל${escapeHtml(it.assignee)}</h2><button class="modal-close" onclick="backToDetail('${it.id}')">✕</button></div>
-    <p class="hint" style="margin-top:0">"<b style="color:var(--text)">${escapeHtml(it.title)}</b>" — ${escapeHtml(it.assignee)} יקבל/תקבל חלון "דורש תשומת לב" בכניסה הבאה, או מיד אם המערכת פתוחה אצלו/ה.</p>
+    <p class="hint" style="margin-top:0">"<b style="color:var(--text)">${escapeHtml(it.title)}</b>" - ${escapeHtml(it.assignee)} יקבל/תקבל חלון "דורש תשומת לב" בכניסה הבאה, או מיד אם המערכת פתוחה אצלו/ה.</p>
     <label class="field"><b>הודעה קצרה (לא חובה)</b><input type="text" id="nudge_msg" maxlength="300" placeholder="לדוגמה: דחוף, הלקוח מחכה"></label>
     ${isUrgentOrCritical(it) ? '' : `<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; margin-bottom:10px"><input type="checkbox" id="nudge_urgent"> סמן גם כדחוף</label>`}
-    ${hasPhone ? '' : `<div class="hint">אין מספר טלפון ל${escapeHtml(it.assignee)} — אפשר להוסיף במסך ניהול המשתמשים כדי לשלוח גם בוואטסאפ.</div>`}
+    ${hasPhone ? '' : `<div class="hint">אין מספר טלפון ל${escapeHtml(it.assignee)} - אפשר להוסיף במסך ניהול המשתמשים כדי לשלוח גם בוואטסאפ.</div>`}
     <div class="modal-foot">
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button class="btn btn-primary" id="nudgeSendBtn" onclick="sendNudge('${it.id}', false)">שלח נדנוד</button>
@@ -4708,7 +4708,7 @@ function sendNudge(id, viaWhatsApp){
   if(waUrl) openNewTab(waUrl); // inside the click handler, so popup blockers allow the new tab
   backToDetail(id);
   render();
-  showToast(`הנדנוד נשלח ל${it.assignee}${waUrl?' — וואטסאפ נפתח':''}`);
+  showToast(`הנדנוד נשלח ל${it.assignee}${waUrl?' - וואטסאפ נפתח':''}`);
   return true;
 }
 
@@ -4717,7 +4717,7 @@ function autoNudgeReasons(it, before){
   if(!isOfficeRole()) return [];
   if(!isOpenStatus(it) || !it.assignee || it.assignee===state.currentUser) return [];
   const reassigned = (it.assignee||'') !== (before.assignee||'');
-  // purchase reassignment already resets ackBy and raises its own popup — one popup, not two
+  // purchase reassignment already resets ackBy and raises its own popup - one popup, not two
   if(it.type==='purchase' && reassigned) return [];
   const u = userByName(it.assignee);
   if(u && u.role==='field' && !FIELD_ITEM_TYPES.includes(it.type)) return [];
@@ -4750,7 +4750,7 @@ function ackNudges(ids, fromDetail){
   if(fromDetail && last){ currentDetailItemId = last.id; showModal(detailHtml(last)); } else closeModal();
   render();
   resetTitleBadge();
-  if(count) showToast(count===1 ? 'סומן כנראה — השולח/ת יראו שראית' : `${count} נדנודים סומנו כנראו`);
+  if(count) showToast(count===1 ? 'סומן כנראה - השולח/ת יראו שראית' : `${count} נדנודים סומנו כנראו`);
 }
 function ackAttention(){
   const p = ackPurchasesCore(purchaseAckIds);
@@ -4761,7 +4761,7 @@ function ackAttention(){
   render();
   resetTitleBadge();
   const total = p.count + n.count + c;
-  if(total) showToast(total===1 ? 'סומן כנראה — השולח/ת יראו שראית' : `${total} פריטים סומנו כנראו`);
+  if(total) showToast(total===1 ? 'סומן כנראה - השולח/ת יראו שראית' : `${total} פריטים סומנו כנראו`);
 }
 
 /* ---------- the attention popup ---------- */
@@ -4778,7 +4778,7 @@ function attentionModalHtml(){
   const total = purchases.length + nudges.length + crits.length;
   const onlyCrit = crits.length && !purchases.length && !nudges.length;
   const cRows = crits.map(it=>criticalRowHtml(it, 'attn')).join('');
-  const nudgeLine = it => nudgeActive(it) ? `<span>${escapeHtml(it.nudge.by||'—')} · ${escapeHtml(fmtNudgeTime(it.nudge.at))}${it.nudge.msg?' — '+escapeHtml(it.nudge.msg):''}</span>` : '';
+  const nudgeLine = it => nudgeActive(it) ? `<span>${escapeHtml(it.nudge.by||'—')} · ${escapeHtml(fmtNudgeTime(it.nudge.at))}${it.nudge.msg?' - '+escapeHtml(it.nudge.msg):''}</span>` : '';
   const pRows = purchases.map(it=>`<div class="pr-ack-row" data-id="${escapeAttr(it.id)}">
       <div class="body">
         <div style="font-weight:700">${escapeHtml(it.title)} ${poTagHtml(it)} ${priorityChipHtml(it)}</div>
@@ -4809,11 +4809,11 @@ function attentionModalHtml(){
   return `<div id="attentionModal">
     <div class="modal-head"><h2>${heading}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <p class="hint" style="margin-top:0">לחיצה על "ראיתי" מודיעה למי ששלח/ה שהדברים אצלך.${crits.length?' פריט קריטי ימשיך לקפוץ בכל כניסה ופעם בשעתיים, עד שיסומן כבוצע.':''}</p>
-    ${crits.length?`<div class="section-title" style="color:var(--red)">קריטי — חייב טיפול (${crits.length})</div>${cRows}`:''}
+    ${crits.length?`<div class="section-title" style="color:var(--red)">קריטי - חייב טיפול (${crits.length})</div>${cRows}`:''}
     ${purchases.length?`<div class="section-title">בקשות רכש (${purchases.length})</div>${pRows}`:''}
     ${nudges.length?`<div class="section-title">נדנודים ושינויי דחיפות (${nudges.length})</div>${nRows}`:''}
     <div class="modal-foot">
-      <button class="btn btn-primary" id="attentionAckBtn" onclick="ackAttention()">ראיתי — אטפל בזה</button>
+      <button class="btn btn-primary" id="attentionAckBtn" onclick="ackAttention()">ראיתי - אטפל בזה</button>
       <button class="btn" onclick="closeModal()">אחר כך</button>
     </div>
   </div>`;
@@ -4856,14 +4856,14 @@ function openBulkNudgeDialog(userId){
   bulkNudgeState = { userId, ids: t.targets.map(i=>i.id) };
   const hasPhone = !!waPhone(u.phone);
   const intro = t.overdueOnly
-    ? `ל${u.name} יש ${t.open.length} פריטים פתוחים, מתוכם ${t.targets.length} באיחור / שנדחו מיום קודם — הנדנוד יישלח רק עליהם:`
-    : `אין ל${u.name} פריטים באיחור — הנדנוד יישלח על כל ${t.targets.length} הפריטים הפתוחים:`;
+    ? `ל${u.name} יש ${t.open.length} פריטים פתוחים, מתוכם ${t.targets.length} באיחור / שנדחו מיום קודם - הנדנוד יישלח רק עליהם:`
+    : `אין ל${u.name} פריטים באיחור - הנדנוד יישלח על כל ${t.targets.length} הפריטים הפתוחים:`;
   showModal(`<div id="bulkNudgeModal">
     <div class="modal-head"><h2>נדנוד ל${escapeHtml(u.name)}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <p class="hint" style="margin-top:0" id="bulkNudgeIntro">${escapeHtml(intro)}</p>
     <ul class="nudge-list">${t.targets.slice(0,15).map(i=>`<li>${escapeHtml(i.title)}${i.dueDate?` <span class="muted">(${heDate(i.dueDate)})</span>`:''}${i.rolloverCount>0?` <span class="overdue-flag" style="display:inline">${i.rolloverCount}</span>`:''}</li>`).join('')}${t.targets.length>15?`<li class="muted">ועוד ${t.targets.length-15}…</li>`:''}</ul>
-    <label class="field"><b>הודעה קצרה (לא חובה) — תצורף לכל הפריטים</b><input type="text" id="bulk_nudge_msg" maxlength="300" placeholder="לדוגמה: בבקשה לסגור עד סוף היום"></label>
-    ${hasPhone ? '' : `<div class="hint">אין מספר טלפון ל${escapeHtml(u.name)} — אפשר להוסיף במסך ניהול המשתמשים כדי לשלוח גם בוואטסאפ.</div>`}
+    <label class="field"><b>הודעה קצרה (לא חובה) - תצורף לכל הפריטים</b><input type="text" id="bulk_nudge_msg" maxlength="300" placeholder="לדוגמה: בבקשה לסגור עד סוף היום"></label>
+    ${hasPhone ? '' : `<div class="hint">אין מספר טלפון ל${escapeHtml(u.name)} - אפשר להוסיף במסך ניהול המשתמשים כדי לשלוח גם בוואטסאפ.</div>`}
     <div class="modal-foot">
       <div style="display:flex; gap:8px; flex-wrap:wrap">
         <button class="btn btn-primary" id="bulkNudgeSendBtn" onclick="sendBulkNudge(false)">שלח נדנוד (${t.targets.length})</button>
@@ -4907,7 +4907,7 @@ function saveUserPhone(id, btn){
   if(isOwnerEmail(id) && !isOwnerEmail(state.currentUserId)){ showToast('את הטלפון של בעל המערכת רק הוא עצמו יכול לשנות'); return false; }
   const input = (btn && btn.parentNode && btn.parentNode.querySelector('input')) || document.getElementById('tp_'+cssSafe(id));
   const phone = normalizeIlPhone(input ? input.value : '');
-  if(phone===null){ showToast('מספר טלפון לא תקין — לדוגמה 050-1234567'); return false; }
+  if(phone===null){ showToast('מספר טלפון לא תקין - לדוגמה 050-1234567'); return false; }
   u.phone = phone;
   const { db, doc, updateDoc } = window.__hub;
   updateDoc(doc(db, FS.team, id), { phone })
@@ -4931,9 +4931,9 @@ function updateNotifToggleUi(){
   const btn = document.getElementById('notifToggleBtn');
   const hint = document.getElementById('notifHint');
   if(!btn) return;
-  const base = 'ההתראות (נדנודים, ולמנהל — משימות ותזכורות חדשות מהצוות) מגיעות כשהמערכת פתוחה בלשונית או כאפליקציה, גם ממוזערת. כשהיא סגורה לגמרי — נדנוד בוואטסאפ מגיע לטלפון.';
+  const base = 'ההתראות (נדנודים, ולמנהל - משימות ותזכורות חדשות מהצוות) מגיעות כשהמערכת פתוחה בלשונית או כאפליקציה, גם ממוזערת. כשהיא סגורה לגמרי - נדנוד בוואטסאפ מגיע לטלפון.';
   const perm = notifPermission();
-  if(perm==='unsupported'){ btn.disabled = true; btn.textContent = 'התראות דפדפן לא נתמכות כאן'; if(hint) hint.textContent = 'הדפדפן הזה לא תומך בהתראות. כשהמערכת סגורה — נדנוד בוואטסאפ מגיע לטלפון.'; return; }
+  if(perm==='unsupported'){ btn.disabled = true; btn.textContent = 'התראות דפדפן לא נתמכות כאן'; if(hint) hint.textContent = 'הדפדפן הזה לא תומך בהתראות. כשהמערכת סגורה - נדנוד בוואטסאפ מגיע לטלפון.'; return; }
   btn.disabled = false;
   if(perm==='denied'){ btn.textContent = 'ההתראות חסומות בדפדפן'; if(hint) hint.textContent = 'כדי לקבל התראות צריך לאשר אותן בהגדרות האתר בדפדפן (סמל המנעול ליד הכתובת). '+base; return; }
   btn.textContent = browserNotifActive() ? 'התראות בדפדפן פעילות ✓' : 'הפעל התראות בדפדפן';
@@ -4950,13 +4950,13 @@ function toggleBrowserNotifications(){
     updateNotifToggleUi();
     return;
   }
-  if(perm==='denied'){ setNotifPref(false); showToast('ההתראות חסומות בדפדפן — אפשר לאשר אותן בהגדרות האתר'); updateNotifToggleUi(); return; }
+  if(perm==='denied'){ setNotifPref(false); showToast('ההתראות חסומות בדפדפן - אפשר לאשר אותן בהגדרות האתר'); updateNotifToggleUi(); return; }
   let handled = false;
   const handle = res=>{
     if(handled) return; handled = true;
     const ok = res==='granted';
     setNotifPref(ok);
-    showToast(ok ? 'התראות בדפדפן הופעלו במכשיר הזה' : 'לא אושרו התראות — אפשר לשנות בהגדרות האתר בדפדפן');
+    showToast(ok ? 'התראות בדפדפן הופעלו במכשיר הזה' : 'לא אושרו התראות - אפשר לשנות בהגדרות האתר בדפדפן');
     updateNotifToggleUi();
   };
   try{
@@ -4972,7 +4972,7 @@ function notifyNudgesInBrowser(list){
   if(!browserNotifActive()) return;
   list.slice(0,3).forEach(it=>{
     try{
-      const n = new window.Notification('מרכז המשימות — נדנוד', { body: `${it.nudge.by||'המשרד'}: ${it.title}`, tag: 'hub-nudge-'+it.id, lang:'he', dir:'rtl' });
+      const n = new window.Notification('מרכז המשימות - נדנוד', { body: `${it.nudge.by||'המשרד'}: ${it.title}`, tag: 'hub-nudge-'+it.id, lang:'he', dir:'rtl' });
       n.onclick = ()=>{ try{ window.focus(); }catch(e){} try{ n.close(); }catch(e){} };
     }catch(e){ console.error('notification failed', e); }
   });
@@ -4982,7 +4982,7 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) resetTi
 /* MANAGER ALERT: a task / reminder opened by someone else (הילה, בן, ליאל…) pops up as a desktop
    bubble (when browser notifications are on) + an in-app toast. Baselines on the first snapshot so
    nothing old is announced at login; only items created in the last 10 minutes count (guards
-   against a listener re-attach replaying old rows). Read-only — never writes. */
+   against a listener re-attach replaying old rows). Read-only - never writes. */
 const TEAM_NEW_TYPES = ['task','reminder'];
 let teamNewSeenIds = null;
 function itemCreator(it){
@@ -4993,7 +4993,7 @@ function itemCreator(it){
 }
 function itemCreatedMs(it){
   if(typeof it.createdAt==='number') return it.createdAt;
-  return it.createdDate===todayStr() ? Date.now() : 0; // older rows: no exact time — today counts as recent
+  return it.createdDate===todayStr() ? Date.now() : 0; // older rows: no exact time - today counts as recent
 }
 /* MANAGER ALERT: someone else marked a task / reminder / purchase request as done → desktop bubble.
    Tracks each item's last-seen status; only an open→done transition (by someone else) announces. */
@@ -5041,24 +5041,24 @@ function noteTeamNewItems(){
   recent.slice(0,3).forEach(it=>{
     try{
       const who = it.assignee ? ` · אחראי/ת: ${it.assignee}` : '';
-      const n = new window.Notification(`🆕 ${label(it)} חדשה — ${itemCreator(it)}`, { body: `${it.title}${who}`, tag: 'hub-new-'+it.id, lang:'he', dir:'rtl' });
+      const n = new window.Notification(`🆕 ${label(it)} חדשה - ${itemCreator(it)}`, { body: `${it.title}${who}`, tag: 'hub-new-'+it.id, lang:'he', dir:'rtl' });
       n.onclick = ()=>{ try{ window.focus(); }catch(e){} try{ n.close(); }catch(e){} };
     }catch(e){ console.error('notification failed', e); }
   });
 }
 
 /* ============================= CLARITY: PRIORITY / CRITICAL (קריטי) =============================
-   priority: 'normal' | 'urgent' (דחוף, orange) | 'critical' (קריטי, red — manager only).
+   priority: 'normal' | 'urgent' (דחוף, orange) | 'critical' (קריטי, red - manager only).
    Marking critical sets criticalBy/criticalById/criticalAt (+criticalPrevPriority for un-marking),
    logs "סומן כקריטי ע״י <שם>" and nudges the assignee through the regular nudge mechanism.
    Unlike a nudge (acked once), an OPEN critical item keeps coming back in the assignee's attention
    popup at every login and every 2 hours, until it is done/cancelled or the manager removes critical.
    "ראיתי" only records criticalSeenAt/criticalSeenBy (shown to the manager). All writes are plain
    single-item updates of hub_items, allowed by the existing rules for the role doing them. */
-const CRITICAL_NUDGE_MSG = 'סומן כקריטי — חייב טיפול';
+const CRITICAL_NUDGE_MSG = 'סומן כקריטי - חייב טיפול';
 const CRITICAL_REPEAT_MS = 2*60*60*1000;
 let lastCriticalPopupAt = 0;          // when critical rows were last put in front of this user (ms)
-let skipCriticalInAttention = false;  // the briefing just listed them — don't repeat in the popup right after
+let skipCriticalInAttention = false;  // the briefing just listed them - don't repeat in the popup right after
 let criticalAckIds = [];              // critical rows in the attention popup currently shown
 function isCritical(it){ return !!it && it.priority==='critical'; }
 function isUrgentOrCritical(it){ return !!it && (it.priority==='urgent' || it.priority==='critical'); }
@@ -5134,7 +5134,7 @@ function toggleCritical(id, on){
   writeItemPatch(id, patch);
   if(overlayShown() && currentDetailItemId===id) showModal(detailHtml(it));
   render();
-  showToast(on ? (it.assignee && it.assignee!==state.currentUser ? `סומן כקריטי — ${it.assignee} יקבל/תקבל התראה בכל כניסה עד שיטופל` : 'סומן כקריטי') : 'סימון קריטי בוטל');
+  showToast(on ? (it.assignee && it.assignee!==state.currentUser ? `סומן כקריטי - ${it.assignee} יקבל/תקבל התראה בכל כניסה עד שיטופל` : 'סומן כקריטי') : 'סימון קריטי בוטל');
   return true;
 }
 function criticalDetailHtml(it){
@@ -5160,7 +5160,7 @@ function myOpenCriticals(){
   if(!state.currentUser) return [];
   return focusSort(visibleItemsForRole(state.items).filter(i=>isCritical(i) && isOpenStatus(i) && i.assignee===state.currentUser));
 }
-/* "ראיתי" on critical rows: records criticalSeenAt/By (+ acks a pending nudge on it) — critical stays */
+/* "ראיתי" on critical rows: records criticalSeenAt/By (+ acks a pending nudge on it) - critical stays */
 function ackCriticalCore(ids){
   const name = state.currentUser, ts = Date.now();
   let count = 0;
@@ -5184,7 +5184,7 @@ function criticalRowHtml(it, ctx){
         ${it.criticalBy?`<span>סומן ע״י ${escapeHtml(it.criticalBy)}${it.criticalAt?' · '+escapeHtml(fmtNudgeTime(it.criticalAt)):''}</span>`:''}
         ${it.status==='doing'?'<span>בטיפול</span>':''}
         ${it.dueDate?`<span>יעד: ${heDate(it.dueDate)}${isLateByDue(it)?` · <b style="color:var(--red)">באיחור ${daysLateText(it)}</b>`:''}</span>`:''}
-        ${nudgeActive(it)?`<span>${escapeHtml(n.by||'—')}${n.msg?' — '+escapeHtml(n.msg):''}</span>`:''}
+        ${nudgeActive(it)?`<span>${escapeHtml(n.by||'—')}${n.msg?' - '+escapeHtml(n.msg):''}</span>`:''}
       </div>
     </div>
     <div class="row-actions">
@@ -5265,7 +5265,7 @@ function briefingHtml(){
   briefingCritIds = d.top.filter(isCritical).map(i=>i.id);
   const first = String(state.currentUser||'').trim();
   return `<div id="briefingModal">
-    <div class="modal-head"><h2>בוקר טוב, ${escapeHtml(first)} — זה מה שפתוח אצלך היום</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-head"><h2>בוקר טוב, ${escapeHtml(first)} - זה מה שפתוח אצלך היום</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="brief-counts">
       <span>${d.mine.length} פתוחים</span>
       ${d.crit.length?`<span class="hot">${d.crit.length} קריטי</span>`:''}
@@ -5273,7 +5273,7 @@ function briefingHtml(){
       ${d.urgent.length?`<span>${d.urgent.length} דחוף</span>`:''}
     </div>
     ${d.top.map(it=>isCritical(it) ? criticalRowHtml(it, 'brief') : briefingRowHtml(it)).join('')}
-    ${d.mine.length>d.top.length?`<div class="hint" style="margin-top:6px">ועוד ${d.mine.length-d.top.length} — במסך "הפוקוס שלי".</div>`:''}
+    ${d.mine.length>d.top.length?`<div class="hint" style="margin-top:6px">ועוד ${d.mine.length-d.top.length} - במסך "הפוקוס שלי".</div>`:''}
     ${d.upcoming.length?`<div class="brief-extra"><span><b>${d.upcoming.length}</b> חשבונות ספק לתשלום בשבוע הקרוב</span><button type="button" class="btn btn-sm" onclick="closeModal(); setView('suppliers')">לרשימת התשלומים</button></div>`:''}
     ${d.teamRolled.length?`<div class="brief-extra"><span>בצוות: <b>${d.teamRolled.length}</b> פריטים לא הושלמו ועברו מיום קודם</span><button type="button" class="btn btn-sm" onclick="closeModal(); setView('teamtrack')">למעקב צוות</button></div>`:''}
     <div class="modal-foot">
@@ -5321,7 +5321,7 @@ function setBoardScope(scope){
   render();
 }
 function boardScopeHtml(){
-  if(isFieldRole()) return ''; // field sees only his own items — no "all / mine / by person" scope
+  if(isFieldRole()) return ''; // field sees only his own items - no "all / mine / by person" scope
   const sc = boardFilter.scope || 'all';
   const chip = (k,l)=>`<div class="chip ${sc===k?'active':''}" data-scope="${k}" onclick="setBoardScope('${k}')">${l}</div>`;
   return `<div class="board-scope" id="boardScope"><span class="lbl">הצג:</span>${chip('all','הכל')}${chip('mine','רק שלי')}${chip('person','לפי אחראי')}${sc==='person'?assigneeFilterSelect(boardFilter.assignee, 'onBoardAssignee'):''}</div>`;
@@ -5435,14 +5435,14 @@ function compactCardHtml(it){
       ${chips.length?`<div class="card-meta">${chips.slice(0, CARD_CHIPS_MAX).join('')}</div>`:''}
     </div>
     ${open?`<div class="cc-actions">
-      <button type="button" class="btn btn-sm" data-act="done" title="סגירת הפריט — יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
+      <button type="button" class="btn btn-sm" data-act="done" title="סגירת הפריט - יורד מהרשימה ועובר ל'נסגר היום' ואז לארכיון" onclick="quickStatus(event,'${it.id}','done')">סמן כ${escapeHtml(String(statusLabel(it,'done')).replace(/\s*✓$/,''))}</button>
       ${it.status==='todo'?`<button type="button" class="btn btn-sm" data-act="doing" onclick="quickStatus(event,'${it.id}','doing')">בטיפול</button>`:''}
       ${waitBtnHtml(it)}
     </div>`:''}
   </div>`;
 }
 
-/* ============================= TEAM TRACKING (מעקב צוות) — manager only =============================
+/* ============================= TEAM TRACKING (מעקב צוות) - manager only =============================
    Per active team member: done today / this week (doneDate + completedBy), open, overdue (by due
    date), critical open, rolled 7+ days, unseen nudges, a 7-day done trend; each number opens the list. */
 const TT_KIND_LABEL = { doneToday:'בוצע היום', doneWeek:'בוצע השבוע', open:'פתוח', overdue:'באיחור', critical:'קריטי פתוח', rolled7:'נדחה 7+ ימים', unseen:'נדנודים שלא נראו' };
@@ -5531,7 +5531,7 @@ function openTrackList(userId, kind){
   if(!u || !TT_KIND_LABEL[kind]) return false;
   const list = ttStats(u)[kind];
   showModal(`<div id="trackListModal" data-kind="${kind}">
-    <div class="modal-head"><h2>${escapeHtml(u.name)} — ${TT_KIND_LABEL[kind]} (${list.length})</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-head"><h2>${escapeHtml(u.name)} - ${TT_KIND_LABEL[kind]} (${list.length})</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     ${list.length ? `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
       <th>פריט</th><th>סוג</th><th>נפתח</th><th>נדחה</th><th>יעד</th><th>סטטוס</th><th>נסגר ע״י / מתי</th>
     </tr></thead><tbody>${trackListRowsHtml(list)}</tbody></table></div></div>` : '<div class="muted">אין פריטים ברשימה הזו.</div>'}
@@ -5553,9 +5553,9 @@ function buildPersonPrintHtml(u){
   const sections = [
     { title:'קריטי', items:g.critical }, { title:'באיחור', items:g.late }, { title:'פתוח', items:g.rest },
   ].filter(s=>s.items.length);
-  const body = printHeaderHtml({ title:`משימות פתוחות — ${u.name}`, sub: new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'}), filters:[], count:g.open.length })
+  const body = printHeaderHtml({ title:`משימות פתוחות - ${u.name}`, sub: new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'}), filters:[], count:g.open.length })
     + (sections.length ? sections.map(s=>`<h2 class="ps">${escapeHtml(s.title)} (${s.items.length})</h2>`+printTableHtml(s.items, printGenericCols(s.items))).join('') : '<div>אין פריטים פתוחים.</div>');
-  return printDocumentHtml(`משימות פתוחות — ${u.name} — VAS`, body);
+  return printDocumentHtml(`משימות פתוחות - ${u.name} - VAS`, body);
 }
 function printPersonList(userId){
   if(state.currentUserRole!=='manager') return false;
@@ -5568,8 +5568,8 @@ function printPersonList(userId){
 /* ============================= SUMMARY BY EMAIL (Outlook via mailto:) =============================
    Opens the default mail client (Outlook in the office) addressed to the person's hub_team email.
    Body = plain text grouped קריטי / באיחור / פתוח + the system link, kept under MAIL_BODY_LIMIT
-   characters (mailto length limits); longer lists end with "ועוד N פריטים — לפרטים במערכת".
-   Nothing is written to Firestore. Automatic scheduled emails need a server — not done here. */
+   characters (mailto length limits); longer lists end with "ועוד N פריטים - לפרטים במערכת".
+   Nothing is written to Firestore. Automatic scheduled emails need a server - not done here. */
 const MAIL_BODY_LIMIT = 1800;
 function mailItemLine(it){
   const parts = [it.title, TYPE_LABEL[it.type]||it.type];
@@ -5579,13 +5579,13 @@ function mailItemLine(it){
 }
 function buildSummaryMail(u){
   const g = personOpenGroups(u);
-  const subject = `משימות פתוחות — ${u.name} — ${new Date().toLocaleDateString('he-IL')}`;
+  const subject = `משימות פתוחות - ${u.name} - ${new Date().toLocaleDateString('he-IL')}`;
   const NL = '\r\n';
   const footer = ['', `לפרטים במערכת: ${HUB_PUBLIC_URL}`];
   const lines = [`שלום ${u.name},`, '', g.open.length ? `${g.open.length===1?'פריט פתוח אחד':g.open.length+' פריטים פתוחים'} נכון ל-${new Date().toLocaleDateString('he-IL')}:` : 'אין פריטים פתוחים כרגע.'];
   const len = arr => arr.join(NL).length;
   let added = 0, stop = false;
-  const tailReserve = n => len(footer) + NL.length*2 + (`ועוד ${n} פריטים — לפרטים במערכת`).length;
+  const tailReserve = n => len(footer) + NL.length*2 + (`ועוד ${n} פריטים - לפרטים במערכת`).length;
   [['קריטי', g.critical], ['באיחור', g.late], ['פתוח', g.rest]].forEach(([title, list])=>{
     if(stop || !list.length) return;
     const head = ['', `${title} (${list.length}):`];
@@ -5598,7 +5598,7 @@ function buildSummaryMail(u){
     }
   });
   const remaining = g.open.length - added;
-  if(remaining>0) lines.push('', `ועוד ${remaining} פריטים — לפרטים במערכת`);
+  if(remaining>0) lines.push('', `ועוד ${remaining} פריטים - לפרטים במערכת`);
   lines.push(...footer);
   const body = lines.join(NL);
   return { to: u.id, subject, body, truncated: remaining>0, url: `mailto:${u.id}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` };
@@ -5669,7 +5669,7 @@ function renderTableView(type){
   if(items.length) html += listHtml(items);
   if(backlog.length){
     html += `<details class="fold" id="vasBacklogFold" style="margin-top:14px" ${vasBacklogOpen?'open':''} ontoggle="vasBacklogOpen=this.open">
-      <summary>צבר קודם (${backlog.length}) — עבודות מאפליקציית השטח שהמתינו לחיוב לפני החיבור</summary>
+      <summary>צבר קודם (${backlog.length}) - עבודות מאפליקציית השטח שהמתינו לחיוב לפני החיבור</summary>
       ${listHtml(backlog)}
     </details>`;
   }
@@ -5733,7 +5733,7 @@ function renderSuppliersView(){
    One source of truth for suppliers: the "ספקים" screen (view 'supplierdir'). The supplier-bill
    form's datalist (supplierDatalistHtml) and payment-terms auto-fill (onSupplierPick /
    getSupplierInfo / upsertSupplierDirectory) read the same enriched records. Doc ids are
-   Unicode-safe (supplierDocId) — the old cssSafe() ids collapsed every Hebrew letter to "_" so two
+   Unicode-safe (supplierDocId) - the old cssSafe() ids collapsed every Hebrew letter to "_" so two
    different Hebrew names of the same length shared one doc; those legacy docs are migrated on load. */
 function openSupplierDirectoryModal(){
   // the old terms-only modal is replaced by the full supplier screen
@@ -5754,7 +5754,7 @@ function supplierDirectoryHtml(){
       </div>
     </div>`;
   }).join('');
-  if(!names.length) rows = `<div class="muted" style="margin-bottom:14px">אין עדיין ספקים שמורים — יתווספו אוטומטית בפעם הראשונה שתכניס חשבון ספק, או הוסף/י ידנית למטה.</div>`;
+  if(!names.length) rows = `<div class="muted" style="margin-bottom:14px">אין עדיין ספקים שמורים - יתווספו אוטומטית בפעם הראשונה שתכניס חשבון ספק, או הוסף/י ידנית למטה.</div>`;
   return `
     <div class="modal-head"><h2>ניהול ספקים ותנאי תשלום</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <p class="hint" style="margin-top:0">תנאי התשלום ואמצעי התשלום שנקבעים כאן יוצעו אוטומטית בפעם הבאה שמזינים חשבון לאותו ספק.</p>
@@ -5768,7 +5768,7 @@ function supplierDirectoryHtml(){
     </div>
   `;
 }
-/* DOM-id helper only (never a Firestore doc id any more — see supplierDocId) */
+/* DOM-id helper only (never a Firestore doc id any more - see supplierDocId) */
 function cssSafe(name){ return name.replace(/[^a-zA-Z0-9_-]/g,'_').replace(/^(\d)/,'_$1') || 'x'; }
 
 function supplierNameOfDoc(d){ return (typeof d.data.name==='string' && d.data.name.trim()) ? d.data.name.trim() : d.id; }
@@ -5803,7 +5803,7 @@ function migrateLegacySupplierDocs(docs){
   });
   if(!todo.length) return;
   const { db, doc, writeBatch } = window.__hub;
-  const CHUNK = 200; // 2 writes per doc — well under Firestore's 500-writes-per-batch cap
+  const CHUNK = 200; // 2 writes per doc - well under Firestore's 500-writes-per-batch cap
   for(let i=0;i<todo.length;i+=CHUNK){
     const slice = todo.slice(i, i+CHUNK);
     const batch = writeBatch(db);
@@ -5886,7 +5886,7 @@ function splitEmailList(s){
   return { valid: parts.filter(p=>re.test(p)), invalid: parts.filter(p=>!re.test(p)) };
 }
 
-/* ---------- supplier screen ("ספקים") — manager + office ---------- */
+/* ---------- supplier screen ("ספקים") - manager + office ---------- */
 let supplierDirSearch = '';
 let supplierImportOpen = false;
 let supplierImportPreviewRows = [];
@@ -5934,7 +5934,7 @@ function supplierDirListHtml(){
   const total = Object.keys(state.supplierDirectory).length;
   if(!names.length){
     return total ? emptyState('לא נמצאו ספקים', 'נסה/י חיפוש אחר.')
-      : emptyState('אין עדיין ספקים', 'הוסיפו ספק ידנית, ייבאו רשימה מאקסל — או שספקים יתווספו אוטומטית מחשבונות ספק.');
+      : emptyState('אין עדיין ספקים', 'הוסיפו ספק ידנית, ייבאו רשימה מאקסל - או שספקים יתווספו אוטומטית מחשבונות ספק.');
   }
   const arg = n => escapeAttr(JSON.stringify(n));
   const countBtns = n => {
@@ -6064,7 +6064,7 @@ async function saveSupplierForm(origName){
 function deleteSupplierRecord(name){
   if(!isOfficeRole()) return;
   const pr = supplierOpenItems(name,'purchase').length, sb = supplierOpenItems(name,'supplier_bill').length;
-  showConfirm(`למחוק את ${name} מספר הספקים?${(pr||sb)?` יש לו ${pr} בקשות רכש ו-${sb} חשבונות פתוחים — הם לא יימחקו.`:' בקשות וחשבונות קיימים לא יימחקו.'}`, ()=>{
+  showConfirm(`למחוק את ${name} מספר הספקים?${(pr||sb)?` יש לו ${pr} בקשות רכש ו-${sb} חשבונות פתוחים - הם לא יימחקו.`:' בקשות וחשבונות קיימים לא יימחקו.'}`, ()=>{
     deleteSupplierDocs(name);
     showToast('הספק נמחק');
     render();
@@ -6076,7 +6076,7 @@ function openSupplierItemsModal(name, type){
   const list = isPr ? sortPurchases(supplierOpenItems(name, type))
     : supplierOpenItems(name, type).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
   showModal(`
-    <div class="modal-head"><h2>${isPr?'בקשות רכש פתוחות':'חשבונות ספק פתוחים'} — ${escapeHtml(name)}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-head"><h2>${isPr?'בקשות רכש פתוחות':'חשבונות ספק פתוחים'} - ${escapeHtml(name)}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     ${list.length ? `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
         <th>${isPr?'מס׳ הזמנה':'סכום'}</th><th>כותרת</th><th>סטטוס</th><th>${isPr?'נדרש עד':'תאריך לתשלום'}</th>
       </tr></thead><tbody>
@@ -6130,7 +6130,7 @@ function toggleSupplierImport(){ supplierImportOpen = !supplierImportOpen; suppl
 function supplierImportPanelHtml(){
   return `<div class="section-title">ייבוא ספקים מאקסל / CSV</div>
   <div class="tablewrap" style="padding:16px 18px; margin-bottom:18px">
-    <p class="hint" style="margin-top:0">הדביקו שורות מאקסל (טאבים) או CSV (פסיקים). סדר העמודות: <b style="color:var(--text)">${SUPPLIER_IMPORT_HEADERS.join(' · ')}</b>. רק שם הספק חובה; שורת כותרות מזוהה ומדולגת אוטומטית. ספק שכבר קיים לפי השם מתעדכן (שדות ריקים בקובץ לא מוחקים מידע קיים) — בלי כפילויות.</p>
+    <p class="hint" style="margin-top:0">הדביקו שורות מאקסל (טאבים) או CSV (פסיקים). סדר העמודות: <b style="color:var(--text)">${SUPPLIER_IMPORT_HEADERS.join(' · ')}</b>. רק שם הספק חובה; שורת כותרות מזוהה ומדולגת אוטומטית. ספק שכבר קיים לפי השם מתעדכן (שדות ריקים בקובץ לא מוחקים מידע קיים) - בלי כפילויות.</p>
     <textarea id="sup_import_text" class="csv-box" style="height:130px" placeholder="ספק לדוגמה	512345678	ישראל ישראלי	03-0000000	050-0000000	orders@example.com	הרצל 1	כפר סבא	מצלמות	שוטף+30	העברה	"></textarea>
     <div class="row2" style="margin-top:10px; align-items:end">
       <label class="field"><b>או העלאת קובץ CSV / טקסט</b><input type="file" id="sup_import_file" accept=".csv,.txt"></label>
@@ -6148,15 +6148,15 @@ async function previewSupplierImport(){
     try{ text = await readFileAsText(fileInput.files[0]); if(ta) ta.value = text; }
     catch(e){ console.error('supplier file read failed', e); showToast('שגיאה בקריאת הקובץ'); return; }
   }
-  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה — הדבק/י טקסט או בחר/י קובץ'); return; }
+  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה - הדבק/י טקסט או בחר/י קובץ'); return; }
   const rows = parseSupplierRows(text);
   supplierImportPreviewRows = rows;
   const box = document.getElementById('sup_import_preview');
   if(!box) return;
-  if(!rows.length){ box.innerHTML = `<div class="muted">לא זוהו שורות תקינות — העמודה הראשונה (שם הספק) חייבת להיות מלאה.</div>`; return; }
+  if(!rows.length){ box.innerHTML = `<div class="muted">לא זוהו שורות תקינות - העמודה הראשונה (שם הספק) חייבת להיות מלאה.</div>`; return; }
   const existing = rows.filter(r=>state.supplierDirectory[r.name]).length;
   box.innerHTML = `
-    <div class="hint" style="margin-top:0"><b style="color:var(--text)">${rows.length} ספקים זוהו</b> — ${rows.length-existing} חדשים, ${existing} יעודכנו.</div>
+    <div class="hint" style="margin-top:0"><b style="color:var(--text)">${rows.length} ספקים זוהו</b> - ${rows.length-existing} חדשים, ${existing} יעודכנו.</div>
     <div style="max-height:220px; overflow-y:auto; margin-bottom:10px"><div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
       <th>שם</th><th>איש קשר</th><th>טלפון</th><th>אימייל</th><th>תחום</th><th>תנאי תשלום</th>
     </tr></thead><tbody>
@@ -6194,14 +6194,14 @@ async function confirmSupplierImport(){
     return true;
   }catch(e){
     console.error('supplier import failed', e);
-    showToast('הייבוא נכשל — נסה/י שוב');
+    showToast('הייבוא נכשל - נסה/י שוב');
     return false;
   }
 }
 
 /* ============================= CUSTOMER DIRECTORY (manager-only import + manual CRUD) =============================
    Real customer data (names/phones/emails/tax IDs) must NEVER be hardcoded into this public HTML
-   file — the only way data enters hub_customers is a manager pasting/uploading/typing it themselves,
+   file - the only way data enters hub_customers is a manager pasting/uploading/typing it themselves,
    in their own logged-in session, writing straight to their private Firestore project. Everything
    below is plumbing only; no seed data. */
 const CUSTOMER_HEADER_WORDS = ['טלפון','אימייל','מייל','ח.פ','ת.ז','איש קשר','הערות','name','phone','email','contact','city','vatid','vat id','notes'];
@@ -6236,7 +6236,7 @@ function parseCustomerLine(line, delim){
   out.push(cur);
   return out.map(s=>s.trim());
 }
-/* Columns in order: name, phone, email, contact, city, vatId, notes — tolerant of rows with fewer
+/* Columns in order: name, phone, email, contact, city, vatId, notes - tolerant of rows with fewer
    trailing columns. An optional header row is detected and skipped automatically. */
 function parseCustomerRows(text){
   const delim = detectCustomerDelimiter(text);
@@ -6274,13 +6274,13 @@ async function previewCustomerImport(){
       if(ta) ta.value = text;
     }catch(e){ console.error('customer file read failed', e); showToast('שגיאה בקריאת הקובץ'); return; }
   }
-  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה — הדבק/י טקסט או בחר/י קובץ'); return; }
+  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה - הדבק/י טקסט או בחר/י קובץ'); return; }
   const rows = parseCustomerRows(text);
   customerImportPreviewRows = rows;
   const box = document.getElementById('cust_import_preview');
   if(!box) return;
   if(!rows.length){
-    box.innerHTML = `<div class="muted">לא זוהו שורות תקינות — עמודה ראשונה (שם לקוח) חייבת להיות מלאה בכל שורה.</div>`;
+    box.innerHTML = `<div class="muted">לא זוהו שורות תקינות - עמודה ראשונה (שם לקוח) חייבת להיות מלאה בכל שורה.</div>`;
     return;
   }
   box.innerHTML = `
@@ -6326,7 +6326,7 @@ async function confirmCustomerImport(){
     render();
   }catch(e){
     console.error('customer import failed', e);
-    showToast('הייבוא נכשל — נסה/י שוב');
+    showToast('הייבוא נכשל - נסה/י שוב');
   }
 }
 
@@ -6380,7 +6380,7 @@ function renderCustomersView(){
 
   let html = `<div class="section-title">ייבוא לקוחות בכמות</div>`;
   html += `<div class="tablewrap" style="padding:16px 18px">
-    <p class="hint" style="margin-top:0">הדבק/י כאן שורות שהועתקו מאקסל (מופרד בטאבים או בפסיקים). סדר העמודות: שם, טלפון, אימייל, איש קשר, עיר, ח.פ/ת.ז, הערות — שורת כותרות היא לא חובה, המערכת מזהה ומתעלמת ממנה אוטומטית. אפשר גם להעלות קובץ CSV/טקסט במקום להדביק. ייבוא חוזר עם שם קיים מעדכן את הרשומה הקיימת ולא יוצר כפילות. הנתונים נשמרים רק בפיירסטור הפרטי שלך — לעולם לא בקובץ הזה.</p>
+    <p class="hint" style="margin-top:0">הדבק/י כאן שורות שהועתקו מאקסל (מופרד בטאבים או בפסיקים). סדר העמודות: שם, טלפון, אימייל, איש קשר, עיר, ח.פ/ת.ז, הערות - שורת כותרות היא לא חובה, המערכת מזהה ומתעלמת ממנה אוטומטית. אפשר גם להעלות קובץ CSV/טקסט במקום להדביק. ייבוא חוזר עם שם קיים מעדכן את הרשומה הקיימת ולא יוצר כפילות. הנתונים נשמרים רק בפיירסטור הפרטי שלך - לעולם לא בקובץ הזה.</p>
     <textarea id="cust_import_text" class="csv-box" style="height:150px" placeholder="לקוח לדוגמה	050-0000000	info@example.com	איש קשר לדוגמה	תל אביב	123456789	הערה"></textarea>
     <div class="row2" style="margin-top:10px; align-items:end">
       <label class="field"><b>או העלאת קובץ CSV / טקסט</b><input type="file" id="cust_import_file" accept=".csv,.txt"></label>
@@ -6412,7 +6412,7 @@ function renderCustomersView(){
 
   html += `<div class="section-title">רשימת לקוחות (${names.length})</div>`;
   if(!names.length){
-    html += `<div class="tablewrap" style="padding:16px 18px"><div class="muted">אין עדיין לקוחות שמורים — ייבאו למעלה או הוסיפו ידנית.</div></div>`;
+    html += `<div class="tablewrap" style="padding:16px 18px"><div class="muted">אין עדיין לקוחות שמורים - ייבאו למעלה או הוסיפו ידנית.</div></div>`;
   } else {
     html += `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
       <th>שם</th><th>טלפון</th><th>אימייל</th><th>איש קשר</th><th>עיר</th><th>ח.פ/ת.ז</th><th></th>
@@ -6441,16 +6441,16 @@ function renderCustomersView(){
    - poNumber: sequential from 4575, issued in a Firestore TRANSACTION on hub_meta/counters {po: next
      number to issue}; the same transaction re-reads the item and returns its existing number if it
      already has one, so an item can never get two numbers (two users / two devices / double click).
-   - When it's issued: right after a purchase request is created (submitNew), and — for older
-     requests without a number — the first time a manager/office user opens the request or produces
+   - When it's issued: right after a purchase request is created (submitNew), and - for older
+     requests without a number - the first time a manager/office user opens the request or produces
      the PO document. If the transaction fails (offline), the item is still saved and shows
      "ממתין למספר" with a retry; failed ones are retried automatically when the browser is back online.
-   - lines: [{sku, desc, qty, unit, price, catId?}] — the structured order lines sent to the supplier.
+   - lines: [{sku, desc, qty, unit, price, catId?}] - the structured order lines sent to the supplier.
      The free-text `desc` stays as internal notes (older requests without lines still print it). */
 const PO_START = 4575;
 const PO_LINES_MAX = 100;
 const poNumberInFlight = {};      // itemId -> Promise<number|null>
-const poNumberFailed = new Set(); // itemIds whose last attempt failed — retried on 'online'
+const poNumberFailed = new Set(); // itemIds whose last attempt failed - retried on 'online'
 function resetPurchaseOrderSessionState(){
   Object.keys(poNumberInFlight).forEach(k=>{ delete poNumberInFlight[k]; });
   poNumberFailed.clear();
@@ -6482,7 +6482,7 @@ function ensurePoNumber(id){
       const iSnap = await tx.get(itemRef);
       if(!iSnap.exists()){ const e = new Error('item not on server yet'); e.code = 'not-found'; throw e; }
       const data = iSnap.data() || {};
-      if(Number.isInteger(data.poNumber) && data.poNumber>0) return data.poNumber; // already numbered — never a second number
+      if(Number.isInteger(data.poNumber) && data.poNumber>0) return data.poNumber; // already numbered - never a second number
       const cSnap = await tx.get(ctrRef);
       const cur = cSnap.exists() ? (cSnap.data()||{}).po : null;
       const n = Math.max(PO_START, Number.isInteger(cur) ? cur : 0, hint);
@@ -6630,7 +6630,7 @@ const PO_UNITS = ['יח׳','מטר','גליל','קרטון','חבילה','זוג
 function poLinesEditorHtml(prefix, lines){
   const raw = (lines && lines.length ? lines : [blankPoLine()]).map(toRawLine);
   return `<div class="po-lines-field">
-    <b>שורות ההזמנה — מה נשלח לספק</b>
+    <b>שורות ההזמנה - מה נשלח לספק</b>
     <div class="po-line po-line-head" aria-hidden="true"><span>מק״ט</span><span>תיאור *</span><span>כמות</span><span>יחידה</span><span>מחיר ליח׳</span><span></span></div>
     <div id="${prefix}_lines_rows" oninput="onPoLinesInput('${prefix}')">${raw.map((l,i)=>poLineRowHtml(prefix, l, i)).join('')}</div>
     <datalist id="poUnitList">${PO_UNITS.map(u=>`<option value="${escapeAttr(u)}">`).join('')}</datalist>
@@ -6679,16 +6679,16 @@ function removePoLine(prefix, idx){
 function poSupplierWarningHtml(raw){
   const sups = new Set();
   raw.forEach(l=>{ if(!l.catId) return; const c = catalogByDocId(l.catId); if(c && c.supplier && c.supplier.trim()) sups.add(c.supplier.trim()); });
-  return sups.size>1 ? `<div class="po-warn">פריטים מספקים שונים (${[...sups].map(escapeHtml).join(', ')}) — אולי לפצל להזמנות נפרדות</div>` : '';
+  return sups.size>1 ? `<div class="po-warn">פריטים מספקים שונים (${[...sups].map(escapeHtml).join(', ')}) - אולי לפצל להזמנות נפרדות</div>` : '';
 }
 function updatePoSupplierWarning(prefix){
   const box = document.getElementById(prefix+'_supwarn');
   if(box) box.innerHTML = poSupplierWarningHtml(readPoLinesRaw(prefix));
 }
 
-/* ============================= ITEMS CATALOG (קטלוג פריטים קבועים — hub_catalog) =============================
+/* ============================= ITEMS CATALOG (קטלוג פריטים קבועים - hub_catalog) =============================
    Equipment ordered regularly: name, sku, category (= picker tab), unit, default supplier, typical
-   price, default quantity and an explanation note ("הסבר" — what it is / when to choose it /
+   price, default quantity and an explanation note ("הסבר" - what it is / when to choose it /
    alternatives) for whoever places the order. Manager + office read/write; field never loads it.
    Loaded with one-off reads (login, catalog screen, purchase form open), not a live listener. */
 const CATALOG_CATEGORIES_DEFAULT = ['גילוי אש','מצלמות','תקשורת','בקרת כניסה','חשמל וכבילה','כללי'];
@@ -6779,7 +6779,7 @@ function catalogTilesHtml(prefix, lines){
   list.sort((a,b)=>a.name.localeCompare(b.name,'he'));
   if(!list.length) return `<div class="cat-empty">לא נמצאו פריטים</div>`;
   const inOrder = new Set((lines || readPoLinesRaw(prefix)).map(l=>l.catId).filter(Boolean));
-  return list.map(c=>`<button type="button" class="cat-tile ${inOrder.has(c._docId)?'in-order':''}" data-cat="${escapeAttr(c.name)}" title="${escapeAttr(c.note ? c.name+' — '+c.note : c.name)}" onclick="pickCatalogItem('${prefix}', ${escapeAttr(JSON.stringify(c.name))})">
+  return list.map(c=>`<button type="button" class="cat-tile ${inOrder.has(c._docId)?'in-order':''}" data-cat="${escapeAttr(c.name)}" title="${escapeAttr(c.note ? c.name+' - '+c.note : c.name)}" onclick="pickCatalogItem('${prefix}', ${escapeAttr(JSON.stringify(c.name))})">
       <span class="ct-name">${escapeHtml(c.name)}</span>
       <span class="ct-meta">${[c.unit, c.supplier, c.price!==''?fmtMoney(c.price):'', c.sku?'מק״ט '+c.sku:''].filter(Boolean).map(escapeHtml).join(' · ')}</span>
       ${c.note?`<span class="ct-note">${escapeHtml(truncate(c.note,90))}</span>`:''}
@@ -6844,7 +6844,7 @@ function addLineToCatalog(prefix, idx){
   if(existing){
     raw[idx].catId = existing._docId;
     renderPoLines(prefix, raw);
-    showToast('הפריט כבר קיים בקטלוג — השורה קושרה אליו');
+    showToast('הפריט כבר קיים בקטלוג - השורה קושרה אליו');
     return;
   }
   const st = catPickerState[prefix] || {};
@@ -6891,7 +6891,7 @@ function catalogListHtml(){
   const list = catalogFilteredItems();
   if(!list.length){
     return Object.keys(state.catalog).length ? emptyState('לא נמצאו פריטים', 'נסו חיפוש או קטגוריה אחרת.')
-      : emptyState('הקטלוג ריק', 'הוסיפו פריטים שמזמינים באופן קבוע — כבלים, גלאים, מצלמות — עם הסבר קצר, וכך בבקשת רכש בוחרים בלחיצה ומקלידים רק כמות.');
+      : emptyState('הקטלוג ריק', 'הוסיפו פריטים שמזמינים באופן קבוע - כבלים, גלאים, מצלמות - עם הסבר קצר, וכך בבקשת רכש בוחרים בלחיצה ומקלידים רק כמות.');
   }
   const arg = n => escapeAttr(JSON.stringify(n));
   const actions = c => `<button class="btn btn-sm" onclick="event.stopPropagation(); openCatalogForm(${arg(c.name)})">עריכה</button>
@@ -6904,7 +6904,7 @@ function catalogListHtml(){
         <div class="card-top"><div class="card-title">${escapeHtml(c.name)}</div><span class="badge b-purchase">${escapeHtml(c.category)}</span></div>
         ${c.note?`<div style="font-size:12.5px; color:var(--text-dim); margin-top:2px">ℹ️ ${escapeHtml(c.note)}</div>`:''}
         <div class="dir-rows">${row('מק״ט', escapeHtml(c.sku))}${row('יחידה', escapeHtml(c.unit))}${row('ספק', escapeHtml(c.supplier))}${row('מחיר', c.price!==''?fmtMoney(c.price):'')}${row('כמות רגילה', c.defaultQty!==''?escapeHtml(fmtQty(c.defaultQty)):'')}</div>
-        ${c.active?'':'<div class="muted" style="font-size:11.5px; margin-top:6px">לא פעיל — לא מוצג בבחירה בבקשת רכש</div>'}
+        ${c.active?'':'<div class="muted" style="font-size:11.5px; margin-top:6px">לא פעיל - לא מוצג בבחירה בבקשת רכש</div>'}
         <div class="card-actions" style="flex-wrap:wrap">${actions(c)}</div>
       </div>`;
     }).join('')}</div>`;
@@ -6961,7 +6961,7 @@ function catalogFormHtml(c, origName, inlinePrefix, lineIdx){
       <label class="field"><b>מחיר אחרון / רגיל (₪ לפני מע״מ)</b><input type="number" id="cat_price" min="0" step="any" value="${v('price')}"></label>
       <label class="field"><b>כמות רגילה בהזמנה</b><input type="number" id="cat_qty" min="0" step="any" value="${v('defaultQty')}"></label>
     </div>
-    <label class="field"><b>הסבר — מה זה, מתי לבחור, חלופות</b><textarea id="cat_note" maxlength="1000" placeholder="לדוגמה: לכל קווי הגלאים בפרויקטים חדשים. בבניין קיים עם כבל לבן — לשאול את אבישי.">${escapeHtml(c.note||'')}</textarea></label>
+    <label class="field"><b>הסבר - מה זה, מתי לבחור, חלופות</b><textarea id="cat_note" maxlength="1000" placeholder="לדוגמה: לכל קווי הגלאים בפרויקטים חדשים. בבניין קיים עם כבל לבן - לשאול את אבישי.">${escapeHtml(c.note||'')}</textarea></label>
     ${inline ? '' : `<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; margin-bottom:10px"><input type="checkbox" id="cat_active" ${c.active!==false?'checked':''}> פעיל (מוצג בבחירה בבקשות רכש)</label>`}`;
   if(inline){
     return `<div class="cat-picker" id="catFormInline" style="border-color:var(--pink)">
@@ -7038,7 +7038,7 @@ function setCatalogActive(name, active){
   if(!rec) return;
   rec.active = !!active;
   render();
-  showToast(active ? 'הפריט הופעל' : 'הפריט הושבת — לא יוצג יותר בבחירה');
+  showToast(active ? 'הפריט הופעל' : 'הפריט הושבת - לא יוצג יותר בבחירה');
   if(!window.__hub) return;
   const { db, doc, setDoc, serverTimestamp } = window.__hub;
   setDoc(doc(db, FS.catalog, rec._docId), { active: !!active, updatedAt: serverTimestamp(), updatedBy: state.currentUser||'' }, { merge:true })
@@ -7072,7 +7072,7 @@ function toggleCatalogImport(){ catalogImportOpen = !catalogImportOpen; catalogI
 function catalogImportPanelHtml(){
   return `<div class="section-title">ייבוא פריטים לקטלוג</div>
   <div class="tablewrap" style="padding:16px 18px; margin-bottom:18px">
-    <p class="hint" style="margin-top:0">הדביקו שורות מאקסל (טאבים) או CSV. סדר העמודות: <b style="color:var(--text)">${CATALOG_IMPORT_HEADERS.join(' · ')}</b>. רק שם חובה (קטגוריה ריקה = "כללי"). פריט קיים לפי השם מתעדכן — בלי כפילויות; תאים ריקים לא מוחקים מידע קיים.</p>
+    <p class="hint" style="margin-top:0">הדביקו שורות מאקסל (טאבים) או CSV. סדר העמודות: <b style="color:var(--text)">${CATALOG_IMPORT_HEADERS.join(' · ')}</b>. רק שם חובה (קטגוריה ריקה = "כללי"). פריט קיים לפי השם מתעדכן - בלי כפילויות; תאים ריקים לא מוחקים מידע קיים.</p>
     <textarea id="cat_import_text" class="csv-box" style="height:130px" placeholder="כבל 2 גיד אדום לגילוי אש	FR-2R	גילוי אש	גליל	ספק לדוגמה	350	לכל קווי הגלאים"></textarea>
     <div class="row2" style="margin-top:10px; align-items:end">
       <label class="field"><b>או העלאת קובץ CSV / טקסט</b><input type="file" id="cat_import_file" accept=".csv,.txt"></label>
@@ -7090,15 +7090,15 @@ async function previewCatalogImport(){
     try{ text = await readFileAsText(fileInput.files[0]); if(ta) ta.value = text; }
     catch(e){ console.error('catalog file read failed', e); showToast('שגיאה בקריאת הקובץ'); return; }
   }
-  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה — הדבק/י טקסט או בחר/י קובץ'); return; }
+  if(!text || !text.trim()){ showToast('אין נתונים לבדיקה - הדבק/י טקסט או בחר/י קובץ'); return; }
   const rows = parseCatalogRows(text);
   catalogImportPreviewRows = rows;
   const box = document.getElementById('cat_import_preview');
   if(!box) return;
-  if(!rows.length){ box.innerHTML = `<div class="muted">לא זוהו שורות תקינות — העמודה הראשונה (שם הפריט) חייבת להיות מלאה.</div>`; return; }
+  if(!rows.length){ box.innerHTML = `<div class="muted">לא זוהו שורות תקינות - העמודה הראשונה (שם הפריט) חייבת להיות מלאה.</div>`; return; }
   const existing = rows.filter(r=>state.catalog[r.name]).length;
   box.innerHTML = `
-    <div class="hint" style="margin-top:0"><b style="color:var(--text)">${rows.length} פריטים זוהו</b> — ${rows.length-existing} חדשים, ${existing} יעודכנו.</div>
+    <div class="hint" style="margin-top:0"><b style="color:var(--text)">${rows.length} פריטים זוהו</b> - ${rows.length-existing} חדשים, ${existing} יעודכנו.</div>
     <div style="max-height:220px; overflow-y:auto; margin-bottom:10px"><div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
       <th>פריט</th><th>קטגוריה</th><th>יחידה</th><th>ספק</th><th>מחיר</th><th>הסבר</th>
     </tr></thead><tbody>
@@ -7137,12 +7137,12 @@ async function confirmCatalogImport(){
     return true;
   }catch(e){
     console.error('catalog import failed', e);
-    showToast('הייבוא נכשל — נסה/י שוב');
+    showToast('הייבוא נכשל - נסה/י שוב');
     return false;
   }
 }
 
-/* ============================= COMPANY SETTINGS (hub_meta/company) — manager edits, office reads ============================= */
+/* ============================= COMPANY SETTINGS (hub_meta/company) - manager edits, office reads ============================= */
 const COMPANY_DEFAULTS = {
   name: 'ש.ו טכנולוגיות ביטחון בע״מ (VAS Security)',
   vatId: '',
@@ -7204,7 +7204,7 @@ function renderCompanyView(){
       <div class="field"><b>מספר ההזמנה הבא</b><div style="font-family:var(--mono); font-weight:700; font-size:16px; padding:8px 0">${next}</div></div>
     </div>
     <label class="field"><b>הערה בתחתית כל הזמנה (לא חובה)</b><textarea id="co_footer" maxlength="1000" placeholder="לדוגמה: נא לציין את מספר ההזמנה בחשבונית ובתעודת המשלוח.">${escapeHtml(c.poFooter||'')}</textarea></label>
-    <div class="hint">המספור מתחיל ב-${PO_START} ועולה אוטומטית בכל בקשת רכש — הוא לא ניתן לעריכה כדי שלא ייווצרו כפילויות.</div>
+    <div class="hint">המספור מתחיל ב-${PO_START} ועולה אוטומטית בכל בקשת רכש - הוא לא ניתן לעריכה כדי שלא ייווצרו כפילויות.</div>
     <button class="btn btn-primary" id="coSaveBtn" onclick="saveCompanySettings()">שמירה</button>
   </div>`;
 }
@@ -7225,7 +7225,7 @@ async function saveCompanySettings(){
     await setDoc(doc(db, FS.meta, 'company'), { ...data, updatedAt: serverTimestamp(), updatedBy: state.currentUser||'' }, { merge:true });
   }catch(e){
     console.error('company settings save failed', e);
-    showToast(e && e.code==='permission-denied' ? MSG_PERMISSION_DENIED : 'השמירה נכשלה — נסה/י שוב');
+    showToast(e && e.code==='permission-denied' ? MSG_PERMISSION_DENIED : 'השמירה נכשלה - נסה/י שוב');
     return false;
   }
   state.company = { ...(state.company||{}), ...data };
@@ -7334,7 +7334,7 @@ function renderStatsView(){
   });
   html += `</div>`;
 
-  html += `<div class="section-title">השלמות ב-30 הימים האחרונים — לפי אחראי</div>`;
+  html += `<div class="section-title">השלמות ב-30 הימים האחרונים - לפי אחראי</div>`;
   const doneMonth = state.items.filter(i=>i.status==='done' && i.doneDate && daysBetween(i.doneDate,today)<=30 && daysBetween(i.doneDate,today)>=0);
   const byAssigneeDone = {};
   doneMonth.forEach(i=>{ const a=i.completedBy||i.assignee||'לא ידוע'; byAssigneeDone[a]=(byAssigneeDone[a]||0)+1; });
@@ -7440,7 +7440,7 @@ function renderReportsView(){
     </div>`;
   }
 
-  html += `<div class="section-title">הכנסות מול הוצאות — 6 חודשים אחרונים</div>`;
+  html += `<div class="section-title">הכנסות מול הוצאות - 6 חודשים אחרונים</div>`;
   const months = lastNMonthKeys(6);
   const maxVal = Math.max(1, ...months.map(mk=>
     Math.max(
@@ -7460,10 +7460,10 @@ function renderReportsView(){
   });
   html += `</div>`;
 
-  html += `<div class="section-title">לפי לקוח — חשבונות לשליחה</div>`;
+  html += `<div class="section-title">לפי לקוח - חשבונות לשליחה</div>`;
   html += renderPartnerTable(groupByPartner(state.items.filter(i=>i.type==='invoice')), 'לקוח');
 
-  html += `<div class="section-title">לפי ספק — חשבונות לתשלום</div>`;
+  html += `<div class="section-title">לפי ספק - חשבונות לתשלום</div>`;
   html += renderPartnerTable(groupByPartner(state.items.filter(i=>i.type==='supplier_bill')), 'ספק');
 
   html += `<p class="hint">הסכומים מוצגים כפי שהוזנו בכל פריט (ללא חישוב מע"מ נפרד). "שולם/התקבל" מבוסס על פריטים שסומנו כהושלמו; "ממתין" מבוסס על פריטים פתוחים.</p>`;
@@ -7496,7 +7496,7 @@ function copyReportCsv(){
 
 /* ============================= TEAM SETTINGS / USER MANAGEMENT (manager-only) ============================= */
 /* hub_team docs are keyed by lowercase email: {name, email, role, active, createdAt, createdBy}.
-   No passwords or PINs are ever stored here — passwords live only in Firebase Auth. */
+   No passwords or PINs are ever stored here - passwords live only in Firebase Auth. */
 function isProtectedUser(id){ return id===state.currentUserId || isOwnerEmail(id); }
 function renderTeamView(){
   if(state.currentUserRole!=='manager'){
@@ -7551,12 +7551,12 @@ function renderTeamView(){
       </select>
       <button class="btn btn-primary" id="addMemberBtn" onclick="addTeamMember()">הוסף</button>
     </div>
-    <p class="hint" style="margin:10px 0 0">המערכת יוצרת חשבון עם סיסמה זמנית אקראית שאף אחד לא רואה, ושולחת לעובד/ת מייל לבחירת סיסמה אישית. אם כבר יש לו/לה חשבון (למשל ממערכת הבקרה) — הכניסה תהיה עם הסיסמה הקיימת.</p>
+    <p class="hint" style="margin:10px 0 0">המערכת יוצרת חשבון עם סיסמה זמנית אקראית שאף אחד לא רואה, ושולחת לעובד/ת מייל לבחירת סיסמה אישית. אם כבר יש לו/לה חשבון (למשל ממערכת הבקרה) - הכניסה תהיה עם הסיסמה הקיימת.</p>
   </div>`;
   if(legacy.length){
-    html += `<div class="section-title">משתמשים ישנים (קוד PIN) — יש למחוק</div>
+    html += `<div class="section-title">משתמשים ישנים (קוד PIN) - יש למחוק</div>
     <div class="tablewrap" style="padding:16px 18px">
-      <p class="hint" style="margin-top:0">אלה רשומות מהגרסה הקודמת (כניסה עם קוד PIN). אי אפשר להתחבר איתן יותר, אבל קודי ה-PIN עדיין שמורים בשרת — יש למחוק אותן. הוסיפו את האנשים מחדש למעלה לפי אימייל.</p>
+      <p class="hint" style="margin-top:0">אלה רשומות מהגרסה הקודמת (כניסה עם קוד PIN). אי אפשר להתחבר איתן יותר, אבל קודי ה-PIN עדיין שמורים בשרת - יש למחוק אותן. הוסיפו את האנשים מחדש למעלה לפי אימייל.</p>
       ${legacy.map(u=>`<div style="display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line-soft)">
         <span style="flex:1">${escapeHtml(u.name||u.id)} <span class="role-badge ${escapeAttr(u.role||'')}">${ROLE_LABEL[u.role]||''}</span></span>
         <button class="btn btn-sm btn-danger" onclick="removeLegacyUser(${escapeAttr(JSON.stringify(u.id))})">מחיקה</button>
@@ -7617,10 +7617,10 @@ async function addTeamMember(){
     if(btn){ btn.disabled = false; btn.textContent = 'הוסף'; }
     const code = (e && e.code) || '';
     if(code==='auth/invalid-email') showToast('כתובת אימייל לא תקינה');
-    else if(code==='auth/network-request-failed') showToast('אין חיבור לשרת — נסה/י שוב');
-    else if(code==='auth/operation-not-allowed') showToast('כניסה באימייל וסיסמה לא מופעלת בפרויקט — יש להפעיל בקונסול');
+    else if(code==='auth/network-request-failed') showToast('אין חיבור לשרת - נסה/י שוב');
+    else if(code==='auth/operation-not-allowed') showToast('כניסה באימייל וסיסמה לא מופעלת בפרויקט - יש להפעיל בקונסול');
     else if(code==='permission-denied') showToast(MSG_PERMISSION_DENIED);
-    else showToast('ההוספה נכשלה — נסה/י שוב');
+    else showToast('ההוספה נכשלה - נסה/י שוב');
     return;
   }
   const emailArg = escapeAttr(JSON.stringify(email));
@@ -7628,8 +7628,8 @@ async function addTeamMember(){
     showModal(`
       <div class="modal-head"><h2>המשתמש נוסף</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
       <p style="margin-top:0"><b>${escapeHtml(name)}</b> נוסף/ה למערכת.</p>
-      <p>למשתמש כבר יש חשבון (כנראה ממערכת הבקרה) — הוא ייכנס עם הסיסמה הקיימת שלו.</p>
-      <p class="hint">אם לא בטוח שהחשבון הקיים שייך לו/לה, או שהוא לא זוכר את הסיסמה — שלח/י קישור לאיפוס, והסיסמה תיקבע מחדש מתוך תיבת המייל שלו/שלה.</p>
+      <p>למשתמש כבר יש חשבון (כנראה ממערכת הבקרה) - הוא ייכנס עם הסיסמה הקיימת שלו.</p>
+      <p class="hint">אם לא בטוח שהחשבון הקיים שייך לו/לה, או שהוא לא זוכר את הסיסמה - שלח/י קישור לאיפוס, והסיסמה תיקבע מחדש מתוך תיבת המייל שלו/שלה.</p>
       <div class="modal-foot">
         <button class="btn btn-primary" onclick="sendResetForUser(${emailArg})">שלח בכל זאת קישור לאיפוס סיסמה</button>
         <button class="btn" onclick="closeModal()">סגירה</button>
@@ -7658,7 +7658,7 @@ async function sendResetForUser(email){
     showToast('נשלח קישור לאיפוס סיסמה');
   }catch(e){
     console.error('reset email failed', e);
-    showToast(e && e.code==='auth/too-many-requests' ? 'יותר מדי בקשות — נסה/י שוב מאוחר יותר' : 'השליחה נכשלה — נסה/י שוב');
+    showToast(e && e.code==='auth/too-many-requests' ? 'יותר מדי בקשות - נסה/י שוב מאוחר יותר' : 'השליחה נכשלה - נסה/י שוב');
   }
 }
 function updateUserRole(id, role){
@@ -7731,7 +7731,8 @@ function emptyState(big, small){
   return `<div class="empty"><div class="big">✓</div><div style="font-weight:600;margin-bottom:6px">${big}</div><div style="font-size:12.5px">${small}</div></div>`;
 }
 function truncate(s,n){ return s.length>n ? s.slice(0,n)+'…' : s; }
-function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function cleanTxt(s){ return String(s==null?'':s).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{23E9}-\u{23FA}\u{FE0F}\u{200D}]\s?/gu,'').replace(/ - /g,' - '); }
+function escapeHtml(s){ return cleanTxt(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escapeAttr(s){ return escapeHtml(s); }
 let toastTimer;
 function showToast(msg){
@@ -7760,7 +7761,7 @@ function whenModalFree(fn){
   if(!afterModalCloseQueue.includes(fn)) afterModalCloseQueue.push(fn);
 }
 function flushAfterModalClose(){
-  if(!state.currentUserId){ afterModalCloseQueue = []; return; } // logged out — drop pending popups
+  if(!state.currentUserId){ afterModalCloseQueue = []; return; } // logged out - drop pending popups
   while(afterModalCloseQueue.length && !overlayShown()){
     const fn = afterModalCloseQueue.shift();
     try{ fn(); }catch(e){ console.error('queued popup failed', e); }
@@ -7795,7 +7796,7 @@ function confirmAsync(message){
 }
 document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
 
-const MAX_FILE_BYTES = 4*1024*1024; // 4MB soft cap — data lives in the browser's localStorage
+const MAX_FILE_BYTES = 4*1024*1024; // 4MB soft cap - data lives in the browser's localStorage
 function readFileAsDataURL(file){
   return new Promise((resolve,reject)=>{
     const reader = new FileReader();
@@ -7844,8 +7845,8 @@ function newFormHtml(type, defaultDate){
         <label class="field"><b>אמצעי תשלום</b>${methodSelectHtml('f_method','')}</label>
       </div>
       <label class="field"><b>צירוף חשבונית (לא חובה)</b><input type="file" id="f_file" accept="application/pdf,image/*"></label>
-      <div class="hint">מקבלים התראה ${PAYMENT_ALERT_DAYS} ימים לפני תאריך התשלום שתוגדר למטה. אם לספק כבר יש תנאי תשלום שמורים — הם יתמלאו אוטומטית, כולל תאריך התשלום המשוער.</div>`,
-    // supplier field reuses the supplier datalist for autocomplete only — deliberately NO onSupplierPick (no payment-terms autofill)
+      <div class="hint">מקבלים התראה ${PAYMENT_ALERT_DAYS} ימים לפני תאריך התשלום שתוגדר למטה. אם לספק כבר יש תנאי תשלום שמורים - הם יתמלאו אוטומטית, כולל תאריך התשלום המשוער.</div>`,
+    // supplier field reuses the supplier datalist for autocomplete only - deliberately NO onSupplierPick (no payment-terms autofill)
     purchase: `<div class="row2">
         <label class="field"><b>ספק</b><input type="text" id="f_client" list="supplierDatalist" maxlength="200" placeholder="ממי להזמין?">${supplierDatalistHtml()}</label>
         <label class="field"><b>עבור פרויקט / אתר</b><input type="text" id="f_site" maxlength="200" placeholder="לדוגמה: קמפוס יובלים"></label>
@@ -7858,9 +7859,9 @@ function newFormHtml(type, defaultDate){
         <label class="field"><b>טלפון איש הקשר</b><input type="text" id="f_delphone" maxlength="40" dir="ltr"></label>
       </div>
       <label class="field"><b>הערות לספק (יודפסו בהזמנה)</b><textarea id="f_supnotes" maxlength="2000" placeholder="לדוגמה: לתאם הגעה יום מראש, פריקה עד 14:00"></textarea></label>
-      <label class="field"><b>הערות פנימיות / פירוט (לא נשלח לספק)</b><textarea id="f_desc" placeholder="מה חשוב שהמשרד ידע — לא מודפס בהזמנה"></textarea></label>
+      <label class="field"><b>הערות פנימיות / פירוט (לא נשלח לספק)</b><textarea id="f_desc" placeholder="מה חשוב שהמשרד ידע - לא מודפס בהזמנה"></textarea></label>
       <div class="row2">
-        <label class="field"><b>עלות משוערת (₪, לא חובה) — פנימי</b><input type="number" id="f_amount" placeholder="0"></label>
+        <label class="field"><b>עלות משוערת (₪, לא חובה) - פנימי</b><input type="number" id="f_amount" placeholder="0"></label>
         <label class="field"><b>צירוף הצעת ספק / תמונה (לא חובה)</b><input type="file" id="f_file" accept="application/pdf,image/*"></label>
       </div>`,
   };
@@ -7960,7 +7961,7 @@ async function submitNew(type){
     poLines = r.lines;
   }
 
-  // capture every field value up-front — a nested confirm dialog below will replace
+  // capture every field value up-front - a nested confirm dialog below will replace
   // this form's HTML, so nothing here may be re-read from the DOM afterwards.
   const fields = {
     desc: document.getElementById('f_desc') ? document.getElementById('f_desc').value.trim() : '',
@@ -7983,14 +7984,14 @@ async function submitNew(type){
   if(fileInput && fileInput.files && fileInput.files[0]){
     const file = fileInput.files[0];
     if(file.size > MAX_FILE_BYTES){
-      const proceed = await confirmAsync('הקובץ גדול (מעל 4MB) — הסנכרון לשרת עשוי לקחת רגע. להמשיך בכל זאת?');
+      const proceed = await confirmAsync('הקובץ גדול (מעל 4MB) - הסנכרון לשרת עשוי לקחת רגע. להמשיך בכל זאת?');
       if(!proceed) return;
     }
     try{
       fileData = await readFileAsDataURL(file);
       fileName = file.name;
       fileType = file.type;
-    }catch(e){ showToast('שגיאה בצירוף הקובץ — נשמר בלי הקובץ'); }
+    }catch(e){ showToast('שגיאה בצירוף הקובץ - נשמר בלי הקובץ'); }
   }
 
   const item = {
@@ -8000,7 +8001,7 @@ async function submitNew(type){
     assignee: fields.assignee, priority: fields.priority, dueDate: fields.dueDate,
     status: 'todo',
     createdDate: todayStr(),
-    // משימה/תזכורת עם תאריך יעד עתידי "נרדמת" עד התאריך — מופיעה ב"לביצוע היום" רק כשהוא מגיע
+    // משימה/תזכורת עם תאריך יעד עתידי "נרדמת" עד התאריך - מופיעה ב"לביצוע היום" רק כשהוא מגיע
     activeDate: scheduledActiveDate(type, fields.dueDate),
     doneDate: '',
     completedBy: '',
@@ -8043,11 +8044,11 @@ async function submitNew(type){
     await writeItemFull(item);
   }catch(e){
     console.error('item write failed', e);
-    showToast('השמירה לשרת נכשלה — בדוק/י חיבור לאינטרנט ונסה/י שוב');
+    showToast('השמירה לשרת נכשלה - בדוק/י חיבור לאינטרנט ונסה/י שוב');
     if(type==='purchase'){ poNumberFailed.add(item.id); render(); }
     return;
   }
-  // purchase-order number (4575, 4576, …) — transactional; offline => "ממתין למספר" + retry
+  // purchase-order number (4575, 4576, …) - transactional; offline => "ממתין למספר" + retry
   if(type==='purchase') await ensurePoNumber(item.id);
 }
 
@@ -8072,7 +8073,7 @@ function detailHtml(it){
       <span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span>
       <span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span>
       ${priorityChipHtml(it)}
-      ${it.rolloverCount>0?`<span class="overdue-flag">נדחה ${it.rolloverCount} ימים${it.createdDate?` — מקור: ${heDate(it.createdDate)}`:''}</span>`:''}
+      ${it.rolloverCount>0?`<span class="overdue-flag">נדחה ${it.rolloverCount} ימים${it.createdDate?` - מקור: ${heDate(it.createdDate)}`:''}</span>`:''}
       ${isLateByDue(it)?`<span class="badge b-late">באיחור ${daysLateText(it)} מתאריך היעד</span>`:''}
     </div>
     ${criticalDetailHtml(it)}
@@ -8093,8 +8094,8 @@ function detailHtml(it){
       </div>
       <label class="field"><b>הערות לספק (יודפסו בהזמנה)</b><textarea id="d_supnotes" maxlength="2000">${escapeHtml(it.supplierNotes||'')}</textarea></label>
       <label class="field"><b>הערות פנימיות / פירוט (לא נשלח לספק)</b><textarea id="d_desc">${escapeHtml(it.desc||'')}</textarea></label>
-      ${(!(it.lines&&it.lines.length) && it.desc) ? `<div class="hint">לבקשה הזו אין שורות הזמנה — הטקסט שלמעלה יודפס בהזמנה לספק כפירוט. מומלץ להעביר אותו לשורות.</div>` : ''}
-      <label class="field"><b>עלות משוערת (₪, לא חובה) — פנימי</b><input type="number" id="d_amount" value="${escapeAttr(it.amount||'')}"></label>
+      ${(!(it.lines&&it.lines.length) && it.desc) ? `<div class="hint">לבקשה הזו אין שורות הזמנה - הטקסט שלמעלה יודפס בהזמנה לספק כפירוט. מומלץ להעביר אותו לשורות.</div>` : ''}
+      <label class="field"><b>עלות משוערת (₪, לא חובה) - פנימי</b><input type="number" id="d_amount" value="${escapeAttr(it.amount||'')}"></label>
       ${attachmentFieldHtml(it, 'צירוף הצעת ספק / תמונה')}
     ` : ''}
     ${it.type==='task' ? `<label class="field"><b>תיאור</b><textarea id="d_desc">${escapeHtml(it.desc||'')}</textarea></label>` : ''}
@@ -8140,13 +8141,13 @@ function detailHtml(it){
 
     <b style="font-size:12.5px">יומן פעילות</b>
     <div class="log-list">
-      ${(it.log&&it.log.length) ? it.log.map(l=>`<div class="log-item"><span class="log-ts">${l.ts}</span> · <b>${escapeHtml(l.actor)}</b> — ${escapeHtml(l.text)}</div>`).join('') : '<div class="muted" style="font-size:12px">אין רשומות עדיין</div>'}
+      ${(it.log&&it.log.length) ? it.log.map(l=>`<div class="log-item"><span class="log-ts">${l.ts}</span> · <b>${escapeHtml(l.actor)}</b> - ${escapeHtml(l.text)}</div>`).join('') : '<div class="muted" style="font-size:12px">אין רשומות עדיין</div>'}
     </div>
 
     <div class="modal-foot">
       ${state.currentUserRole==='field' ? '<span></span>' : `<button class="btn btn-danger" onclick="deleteItem('${it.id}')">מחיקה</button>`}
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
-        <button type="button" class="btn btn-print" id="detailPrintBtn" title="${it.type==='purchase'?'הדפסה פנימית — כרטיס הבקשה עם היומן (לא לספק)':'הדפסת הפריט (Ctrl+P)'}" aria-label="הדפסת הפריט" onclick="printItem('${it.id}')">${ICON_PRINT}<span class="btn-label">${it.type==='purchase'?'הדפסה פנימית':'הדפסה'}</span></button>
+        <button type="button" class="btn btn-print" id="detailPrintBtn" title="${it.type==='purchase'?'הדפסה פנימית - כרטיס הבקשה עם היומן (לא לספק)':'הדפסת הפריט (Ctrl+P)'}" aria-label="הדפסת הפריט" onclick="printItem('${it.id}')">${ICON_PRINT}<span class="btn-label">${it.type==='purchase'?'הדפסה פנימית':'הדפסה'}</span></button>
         <button class="btn btn-primary" onclick="saveDetail('${it.id}')">שמירת שינויים</button>
         <button class="btn" onclick="closeModal()">סגירה</button>
       </div>
@@ -8215,7 +8216,7 @@ async function saveDetail(id, opts){
     const newDue = document.getElementById('d_due').value;
     const dueChanged = newDue !== (it.dueDate||'');
     it.dueDate = newDue;
-    // תאריך היעד של משימה/תזכורת פתוחה הוזז: לעתיד — יורדת מהרשימה עד התאריך; להיום או אחורה — חוזרת עכשיו
+    // תאריך היעד של משימה/תזכורת פתוחה הוזז: לעתיד - יורדת מהרשימה עד התאריך; להיום או אחורה - חוזרת עכשיו
     if(dueChanged && isOpenStatus(it) && SCHEDULED_TYPES.includes(it.type) && !isWaiting(it)){
       const today = todayStr();
       if(newDue > today){ it.activeDate = newDue; it.rolloverCount = 0; changes.push(`יופיע ברשימה ב-${printFmtDate(newDue)}`); }
@@ -8223,7 +8224,7 @@ async function saveDetail(id, opts){
     }
   }
 
-  // file handling last — a nested confirm dialog replaces this form's HTML,
+  // file handling last - a nested confirm dialog replaces this form's HTML,
   // so every other field must already be captured onto `it` by this point.
   let newFileUploaded = false;
   const oldChunked = it.fileChunked, oldChunkCount = it.fileChunkCount;
@@ -8231,7 +8232,7 @@ async function saveDetail(id, opts){
   if(fileInput && fileInput.files && fileInput.files[0]){
     const file = fileInput.files[0];
     let proceed = true;
-    if(file.size > MAX_FILE_BYTES) proceed = await confirmAsync('הקובץ גדול (מעל 4MB) — להמשיך בכל זאת?');
+    if(file.size > MAX_FILE_BYTES) proceed = await confirmAsync('הקובץ גדול (מעל 4MB) - להמשיך בכל זאת?');
     if(proceed){
       try{
         it.fileData = await readFileAsDataURL(file);
@@ -8247,7 +8248,7 @@ async function saveDetail(id, opts){
   const autoReasons = autoNudgeReasons(it, nudgeBefore);
   if(autoReasons.length) applyNudge(it, autoReasons.join(' · '), { auto:true });
   closeModal();
-  showToast(autoReasons.length ? `השינויים נשמרו — ${it.assignee} יקבל/תקבל התראה` : 'השינויים נשמרו');
+  showToast(autoReasons.length ? `השינויים נשמרו - ${it.assignee} יקבל/תקבל התראה` : 'השינויים נשמרו');
   render();
   if(opts && typeof opts.onApplied==='function'){ try{ opts.onApplied(); }catch(e){ console.error(e); } }
   try{
@@ -8255,7 +8256,7 @@ async function saveDetail(id, opts){
     await writeItemFull(it);
   }catch(e){
     console.error('detail save failed', e);
-    showToast('השמירה לשרת נכשלה — בדוק/י חיבור לאינטרנט');
+    showToast('השמירה לשרת נכשלה - בדוק/י חיבור לאינטרנט');
     return false;
   }
   return true;
@@ -8274,7 +8275,7 @@ function addNote(id){
 function setStatus(id, status){
   const it = state.items.find(i=>i.id===id);
   if(!it) return;
-  if(it.source==='vaslog' && (status==='todo' || status==='doing')){ showToast('להחזרת יומן לממתינים לחיוב — מתוך טאב "יומני עבודה" (כפתור ביטול)'); return; }
+  if(it.source==='vaslog' && (status==='todo' || status==='doing')){ showToast('להחזרת יומן לממתינים לחיוב - מתוך טאב "יומני עבודה" (כפתור ביטול)'); return; }
   const wasOpen = it.status==='todo'||it.status==='doing';
   it.status = status;
   if(status==='done' || status==='cancelled'){
@@ -8317,7 +8318,7 @@ function deleteItem(id){
 }
 function noop(){}
 
-/* ============================= ATTACHMENT DOWNLOAD (plain web — no Claude Artifact sandbox) ============================= */
+/* ============================= ATTACHMENT DOWNLOAD (plain web - no Claude Artifact sandbox) ============================= */
 async function openAttachment(id){
   if(state.currentUserRole==='field') return; // attachments live on financial items only (manager/office)
   const it = state.items.find(i=>i.id===id);
@@ -8338,14 +8339,14 @@ async function openAttachment(id){
 }
 
 /* ============================= DAILY ALERT POPUP (overdue items + upcoming payments) =============================
-   SUPERSEDED: no longer queued at login — its content (rolled-over team items, upcoming supplier payments)
+   SUPERSEDED: no longer queued at login - its content (rolled-over team items, upcoming supplier payments)
    is folded into the morning briefing (maybeShowMorningBriefing). Kept callable for compatibility. */
 function maybeShowDailyAlert(){
   const ALERT_KEY = 'vas_daily_hub_last_daily_alert';
   const today = todayStr();
   let lastAlert;
   try{ lastAlert = localStorage.getItem(ALERT_KEY); }catch(e){ lastAlert = null; }
-  if(lastAlert === today) return; // already shown today — reappears again tomorrow if still unresolved
+  if(lastAlert === today) return; // already shown today - reappears again tomorrow if still unresolved
   const overdue = overdueItems().filter(i=>state.currentUserRole!=='field' || !FINANCIAL_TYPES.includes(i.type));
   const upcoming = state.currentUserRole==='field' ? [] : upcomingPayments();
   if(!overdue.length && !upcoming.length) return;
@@ -8354,7 +8355,7 @@ function maybeShowDailyAlert(){
   let html = `<div class="modal-head"><h2>לטיפול היום</h2><button class="modal-close" onclick="closeModal()">✕</button></div>`;
 
   if(overdue.length){
-    html += `<p class="hint" style="margin-top:0"><b style="color:var(--text)">${overdue.length} פריטים</b> לא הושלמו ועברו אליכם מיום קודם — הם ימשיכו לעבור יום אחר יום עד שיסומנו כהושלמו:</p>
+    html += `<p class="hint" style="margin-top:0"><b style="color:var(--text)">${overdue.length} פריטים</b> לא הושלמו ועברו אליכם מיום קודם - הם ימשיכו לעבור יום אחר יום עד שיסומנו כהושלמו:</p>
       <div class="tablewrap" style="margin-bottom:16px"><table><thead><tr><th>סוג</th><th>כותרת</th><th>אחראי</th><th>נדחה</th></tr></thead><tbody>
         ${overdue.map(o=>`<tr class="rowlink" onclick="closeModal(); openDetail('${o.id}')">
           <td><span class="badge ${TYPE_BADGE_CLASS[o.type]}">${typeLabelHtml(o.type)}</span></td>
@@ -8473,7 +8474,7 @@ function printNotesCell(it){
   if(it.rolloverCount>0) bits.push(`<span>נדחה ${printDaysText(it.rolloverCount)}</span>`);
   return bits.join('<br>');
 }
-/* column catalogue — every value is escaped (or built from escaped helpers) */
+/* column catalogue - every value is escaped (or built from escaped helpers) */
 const PCOL = {
   check:     { h:'✓', cls:'pc-check', v:()=>'' },
   type:      { h:'סוג', cls:'nowrap', v:it=>escapeHtml(TYPE_LABEL[it.type]||it.type) },
@@ -8516,11 +8517,11 @@ function printTableHtml(items, cols){
     items.map(it=>`<tr data-id="${escapeAttr(it.id)}">${cols.map(c=>`<td class="${c.cls||''}">${c.v(it)}</td>`).join('')}</tr>`).join('')
   }</tbody></table>`;
 }
-/* sections of a list view: [{title|null, items, cols}] — or null for views without an item list */
+/* sections of a list view: [{title|null, items, cols}] - or null for views without an item list */
 function printSectionsFor(view){
   if(view==='today'){
     const d = todayViewData();
-    // done reminders already appear (with their status) in the reminders section — don't list them twice on paper
+    // done reminders already appear (with their status) in the reminders section - don't list them twice on paper
     const done = d.doneToday.filter(i=>!(i.type==='reminder' && d.reminders.includes(i)));
     return [
       { title:'קריטי', items:d.critical, cols:printGenericCols(d.critical) },
@@ -8567,7 +8568,7 @@ function printFiltersFor(view){
 function printHeaderHtml(o){
   const n = o.count;
   return `<header class="ph">
-    <div class="ph-brand">מרכז המשימות — VAS</div>
+    <div class="ph-brand">מרכז המשימות - VAS</div>
     <h1 class="ph-title">${escapeHtml(o.title)}</h1>
     ${o.sub?`<div class="ph-sub">${escapeHtml(o.sub)}</div>`:''}
     ${o.filters && o.filters.length ? `<div class="ph-filter">סינון: ${o.filters.map(escapeHtml).join(' · ')}</div>` : ''}
@@ -8585,7 +8586,7 @@ function printDocumentHtml(docTitle, bodyHtml, extraCss){
 <link href="${PRINT_FONTS_HREF}" rel="stylesheet">
 <style>${PRINT_CSS}${extraCss||''}</style></head><body>${bodyHtml}</body></html>`;
 }
-/* stats / reports / team / customers: no item list — print the on-screen content, minus every
+/* stats / reports / team / customers: no item list - print the on-screen content, minus every
    control (buttons, inputs, filter bars) and the edit-only forms (import / add-user / add-customer). */
 function printContentCloneHtml(view){
   const src = document.getElementById('content');
@@ -8628,9 +8629,9 @@ function buildViewPrintHtml(){
   } else {
     body = `<div class="pcontent">${printContentCloneHtml(view)}</div>`;
   }
-  return printDocumentHtml(`${title} — VAS — ${new Date().toLocaleDateString('he-IL')}`, printHeaderHtml({ title, sub, filters, count }) + body);
+  return printDocumentHtml(`${title} - VAS - ${new Date().toLocaleDateString('he-IL')}`, printHeaderHtml({ title, sub, filters, count }) + body);
 }
-/* רשימת בדיקה מודפסת: עבודות שהסתיימו וממתינות לחיוב — עם מספר ותאריך יומן העבודה בצד */
+/* רשימת בדיקה מודפסת: עבודות שהסתיימו וממתינות לחיוב - עם מספר ותאריך יומן העבודה בצד */
 function printBillChecklist(){
   if(!state.currentUserId || !isOfficeRole()) return false;
   const items = state.items.filter(i=>i.type==='invoice' && i.source==='vasapp' && isOpenStatus(i))
@@ -8651,7 +8652,7 @@ function printBillChecklist(){
     </tr>`;
   }).join('');
   const body = `<header class="ph">
-      <h1 class="ph-title">VAS — עבודות שהסתיימו וממתינות לחיוב (${items.length})</h1>
+      <h1 class="ph-title">VAS - עבודות שהסתיימו וממתינות לחיוב (${items.length})</h1>
       <div class="ph-sub">רשימת בדיקה מול יש חשבונית · הופק ${escapeHtml(nowTs())} · לכל שורה: הופקה חשבונית ← "✓ חויב" במערכת (עם מספר חשבונית); לא לחיוב (אחריות/כלול בחוזה) ← "ללא חיוב"</div>
     </header>
     <table class="pt bc"><thead><tr><th>#</th><th>יומן עבודה<br>מס׳ · תאריך</th><th>לקוח / סניף</th><th>מה בוצע</th><th>תאריך סיום</th><th>בוצע ע״י</th><th>חויב</th><th>ללא חיוב</th><th>מס׳ חשבונית</th></tr></thead><tbody>${rows}</tbody></table>
@@ -8661,7 +8662,7 @@ function printBillChecklist(){
     .bc td.lg{ text-align:center; white-space:nowrap; width:74px; } .bc td.lg b{ font-family:'IBM Plex Mono',Consolas,monospace; font-size:11.5pt; display:block; direction:ltr; }
     .bc td.box{ font-size:14pt; width:52px; } .bc td.inv{ width:110px; }
     .bc-note{ font-size:9pt; color:#444; margin-top:8px; }`;
-  printViaIframe(printDocumentHtml(`עבודות לחיוב — VAS — ${new Date().toLocaleDateString('he-IL')}`, body, css));
+  printViaIframe(printDocumentHtml(`עבודות לחיוב - VAS - ${new Date().toLocaleDateString('he-IL')}`, body, css));
   return true;
 }
 function printCurrentView(){
@@ -8737,7 +8738,7 @@ function buildItemPrintHtml(it){
             log.map(l=>`<tr><td class="nowrap">${E(l.ts||'')}</td><td class="nowrap">${E(l.actor||'')}</td><td>${E(l.text||'')}</td></tr>`).join('')
           }</tbody></table>`
         : `<div>אין רשומות עדיין</div>`);
-  return printDocumentHtml(`${TYPE_LABEL[it.type]||'פריט'} — ${it.title||''} — VAS`, body);
+  return printDocumentHtml(`${TYPE_LABEL[it.type]||'פריט'} - ${it.title||''} - VAS`, body);
 }
 function printItem(id){
   if(!state.currentUserId) return false;
@@ -8848,7 +8849,7 @@ function buildPurchaseOrderHtml(it){
       <div class="sigline">חתימה ואישור</div>
     </div>
   </div>`;
-  return printDocumentHtml(`הזמנת רכש ${n} — ${supName}`, body, PO_DOC_CSS);
+  return printDocumentHtml(`הזמנת רכש ${n} - ${supName}`, body, PO_DOC_CSS);
 }
 /* PO block in the purchase detail modal: produce the PO / email it to the supplier */
 function poSupplierEmails(it){
@@ -8859,7 +8860,7 @@ function poMailButtonHtml(it, btnId){
   const emails = poSupplierEmails(it);
   const sup = getSupplierInfo(it.client);
   const tip = emails.length ? 'פתיחת מייל לספק: '+emails.join(', ')
-    : (sup ? 'לספק אין כתובת אימייל במסך "ספקים" — אפשר להוסיף שם' : 'הספק לא נמצא במסך "ספקים" — הוסיפו אותו עם כתובת אימייל');
+    : (sup ? 'לספק אין כתובת אימייל במסך "ספקים" - אפשר להוסיף שם' : 'הספק לא נמצא במסך "ספקים" - הוסיפו אותו עם כתובת אימייל');
   return `<span title="${escapeAttr(tip)}"><button type="button" class="btn btn-sm" id="${btnId}" ${emails.length?'':'disabled'} title="${escapeAttr(tip)}" onclick="sendPoByEmail('${it.id}')">שליחה במייל לספק</button></span>`;
 }
 function poSentInfoHtml(it){
@@ -8874,7 +8875,7 @@ function poActionsHtml(it){
     ${poMailButtonHtml(it, 'poMailBtn')}
     ${poTagHtml(it)}
     ${poSentInfoHtml(it)}
-    <div class="hint">"הפק הזמנת רכש" שומר את השינויים ופותח הדפסה — שם בוחרים "שמירה כ-PDF". מייל לא יכול לצרף קובץ לבד: אחרי שהמייל נפתח, צרפו אליו את קובץ ה-PDF ששמרתם.</div>
+    <div class="hint">"הפק הזמנת רכש" שומר את השינויים ופותח הדפסה - שם בוחרים "שמירה כ-PDF". מייל לא יכול לצרף קובץ לבד: אחרי שהמייל נפתח, צרפו אליו את קובץ ה-PDF ששמרתם.</div>
   </div>`;
 }
 function poAfterPrintHtml(it){
@@ -8884,7 +8885,7 @@ function poAfterPrintHtml(it){
     <div class="po-actions">
       ${poMailButtonHtml(it, 'poMailBtn2')}
       ${poSentInfoHtml(it)}
-      <div class="hint">המייל נפתח בתוכנת הדואר בלי קובץ — צרפו אליו את קובץ ה-PDF של ההזמנה ששמרתם.</div>
+      <div class="hint">המייל נפתח בתוכנת הדואר בלי קובץ - צרפו אליו את קובץ ה-PDF של ההזמנה ששמרתם.</div>
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="openDetail('${it.id}')">חזרה לבקשה</button>
@@ -8905,7 +8906,7 @@ async function printPurchaseOrder(id, fromDetail){
   if(!it || it.type!=='purchase'){ showToast('הפריט לא נמצא'); return false; }
   if(!it.poNumber) await ensurePoNumber(id);
   it = state.items.find(i=>i.id===id) || it;
-  if(!it.poNumber){ showToast('עדיין אין מספר הזמנה (אין חיבור לשרת?) — נסה/י שוב בעוד רגע'); return false; }
+  if(!it.poNumber){ showToast('עדיין אין מספר הזמנה (אין חיבור לשרת?) - נסה/י שוב בעוד רגע'); return false; }
   // pick up company-settings changes made since login (bounded wait; cached values otherwise)
   await Promise.race([loadHubMeta(), new Promise(r=>setTimeout(r, 1500))]).catch(()=>{});
   printViaIframe(buildPurchaseOrderHtml(it));
@@ -8917,12 +8918,12 @@ function buildPoMailto(it){
   if(!emails.length || !it.poNumber) return null;
   const sup = getSupplierInfo(it.client) || {};
   const co = companyInfo();
-  const subject = `הזמנת רכש מס׳ ${it.poNumber} — ${co.name}`;
+  const subject = `הזמנת רכש מס׳ ${it.poNumber} - ${co.name}`;
   const L = [`שלום${sup.contact?' '+sup.contact:''},`, '', `מצורפת הזמנת רכש מס׳ ${it.poNumber} מאת ${co.name}.`, ''];
   const lines = Array.isArray(it.lines) ? it.lines : [];
   if(lines.length){
     L.push('פריטים:');
-    lines.forEach((l,i)=>L.push(`${i+1}. ${l.desc} — ${fmtQty(l.qty)} ${l.unit||''}${l.sku?` (מק״ט ${l.sku})`:''}`));
+    lines.forEach((l,i)=>L.push(`${i+1}. ${l.desc} - ${fmtQty(l.qty)} ${l.unit||''}${l.sku?` (מק״ט ${l.sku})`:''}`));
   } else if(it.desc){
     L.push('פירוט:', it.desc);
   }
@@ -8948,16 +8949,16 @@ function sendPoByEmail(id){
   if(!isOfficeRole()) return false;
   const it = state.items.find(i=>i.id===id);
   if(!it || it.type!=='purchase') return false;
-  if(!it.poNumber){ showToast('קודם צריך מספר הזמנה — לחצו "הפק הזמנת רכש"'); return false; }
+  if(!it.poNumber){ showToast('קודם צריך מספר הזמנה - לחצו "הפק הזמנת רכש"'); return false; }
   const url = buildPoMailto(it);
-  if(!url){ showToast('לספק אין כתובת אימייל — אפשר להוסיף במסך "ספקים"'); return false; }
+  if(!url){ showToast('לספק אין כתובת אימייל - אפשר להוסיף במסך "ספקים"'); return false; }
   openExternalUrl(url);
   it.sentToSupplierAt = Date.now();
   it.sentToSupplierBy = state.currentUser;
   addLog(it, `נשלח לספק במייל ע״י ${state.currentUser}`);
   document.querySelectorAll('.poSentInfo').forEach(el=>{ el.outerHTML = poSentInfoHtml(it); });
   render();
-  showToast('המייל לספק נפתח — לא לשכוח לצרף את קובץ ה-PDF של ההזמנה');
+  showToast('המייל לספק נפתח - לא לשכוח לצרף את קובץ ה-PDF של ההזמנה');
   if(window.__hub){
     const { db, doc, updateDoc } = window.__hub;
     updateDoc(doc(db, FS.items, id), { sentToSupplierAt: it.sentToSupplierAt, sentToSupplierBy: it.sentToSupplierBy, log: it.log })
@@ -9006,7 +9007,7 @@ function printViaIframe(html){
       }catch(e){
         console.error('print failed', e);
         removePrintFrame();
-        showToast('ההדפסה נכשלה — נסה/י שוב');
+        showToast('ההדפסה נכשלה - נסה/י שוב');
         return;
       }
       // browsers that don't fire afterprint: clean up eventually (a new print also replaces it)
@@ -9039,12 +9040,12 @@ document.addEventListener('keydown', function(e){
 /* ============================= SAFETY NET ============================= */
 window.addEventListener('error', function(e){
   console.error(e.error || e.message);
-  showToast('שגיאה: ' + (e.message || 'פעולה נכשלה') + ' — נסה/י שוב');
+  showToast('שגיאה: ' + (e.message || 'פעולה נכשלה') + ' - נסה/י שוב');
 });
 
 /* ============================= INIT ============================= */
 /* Nothing to render synchronously here: the login screen shows "מתחבר…" until Firebase
-   restores (or not) a persisted email/password session via onAuthStateChanged — see
+   restores (or not) a persisted email/password session via onAuthStateChanged - see
    window.__hubBridgeReady / onHubAuthChanged above. The module script normally runs after
    this classic script (modules are deferred), so it calls __hubBridgeReady itself; this is
    just a defensive fallback in case the order is ever different. */
