@@ -7731,7 +7731,7 @@ function emptyState(big, small){
   return `<div class="empty"><div class="big">✓</div><div style="font-weight:600;margin-bottom:6px">${big}</div><div style="font-size:12.5px">${small}</div></div>`;
 }
 function truncate(s,n){ return s.length>n ? s.slice(0,n)+'…' : s; }
-function cleanTxt(s){ return String(s==null?'':s).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{23E9}-\u{23FA}\u{FE0F}\u{200D}]\s?/gu,'').replace(/ - /g,' - '); }
+function cleanTxt(s){ return String(s==null?'':s).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu, m => '▫▶↗©'.includes(m.trim()) ? m : '').replace(/ - /g,' - '); }
 function escapeHtml(s){ return cleanTxt(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escapeAttr(s){ return escapeHtml(s); }
 let toastTimer;
@@ -8476,7 +8476,7 @@ function printNotesCell(it){
 }
 /* column catalogue - every value is escaped (or built from escaped helpers) */
 const PCOL = {
-  check:     { h:'✓', cls:'pc-check', v:()=>'' },
+  check:     { h:'✓', cls:'pc-check', v:()=>'☐' },
   type:      { h:'סוג', cls:'nowrap', v:it=>escapeHtml(TYPE_LABEL[it.type]||it.type) },
   title:     { h:'כותרת', v:printTitleCell },
   client:    { h:'לקוח/ספק', v:it=>escapeHtml(it.client||'—') },
@@ -8648,7 +8648,7 @@ function printBillChecklist(){
       <td>${escapeHtml(String(it.title||'').replace(/^לחיוב:\s*/,''))}${s2?`<span class="sub">${escapeHtml(s2)}</span>`:''}</td>
       <td class="c nowrap">${it.vasClosedAt?escapeHtml(wlogShortDate(String(it.vasClosedAt).slice(0,10))):'—'}</td>
       <td class="c">${escapeHtml(it.vasClosedBy||'—')}</td>
-      <td class="c box"></td><td class="c box"></td><td class="inv"></td>
+      <td class="c box">☐</td><td class="c box">☐</td><td class="inv"></td>
     </tr>`;
   }).join('');
   const body = `<header class="ph">
