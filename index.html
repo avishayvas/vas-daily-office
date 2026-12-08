@@ -758,6 +758,25 @@ input.wl-date{width:170px !important; flex:0 0 auto; padding:7px 10px;}
 .wl-review{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft);}
 .wl-status{font-size:12px; font-weight:600; padding:3px 10px; border-radius:20px; background:var(--panel2); color:var(--text-dim);}
 .wl-status.wl-approved{background:var(--green-soft); color:var(--green);}
+.wl-billline{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--panel2); font-size:13px;}
+.wl-billline.wl-b-billed{background:var(--green-soft); color:var(--green);}
+.wl-billline.wl-b-linked{background:var(--panel2);}
+.wl-group{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin-bottom:14px;}
+.wl-ghead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+.wl-gname{font-size:16px; font-weight:600;}
+.wl-btable{width:100%; border-collapse:collapse; font-size:13.5px;}
+.wl-btable th{font-size:12px; font-weight:500; color:var(--text-faint); text-align:right; padding:4px 6px; border-bottom:1px solid var(--line);}
+.wl-btable td{padding:7px 6px; border-bottom:1px solid var(--line-soft); vertical-align:middle; background:none;}
+.wl-btable tr:last-child td{border-bottom:0;}
+.wl-mono{font-family:var(--mono); direction:ltr; text-align:right;}
+.wl-nowrap{white-space:nowrap;}
+.wl-chk input{width:18px; height:18px; cursor:pointer;}
+.wl-selbar{position:sticky; top:0; z-index:5; display:none; align-items:center; gap:10px; flex-wrap:wrap; background:var(--panel); border:1px solid var(--accent); border-radius:var(--radius); padding:10px 14px; margin-bottom:14px;}
+.wl-selbar.show{display:flex;}
+.wl-selbar span{margin-inline-end:auto;}
+.wlref-link{cursor:pointer;}
+.wlref-link:hover{border-color:var(--accent);}
+@media (max-width:760px){ .wl-btable thead{display:none;} .wl-btable tr{display:flex; flex-wrap:wrap; gap:4px 10px; padding:8px 0; border-bottom:1px solid var(--line-soft);} .wl-btable td{border:0; padding:2px 0;} }
 .wl-status.wl-rejected{background:var(--red-soft); color:var(--red);}
 .wl-actions{display:flex; gap:6px; flex-wrap:wrap; margin-inline-start:auto;}
 .btn.wl-ok{background:var(--accent); border-color:var(--accent); color:#fff;}
@@ -1279,6 +1298,9 @@ function statusLabel(typeOrItem, status){
   const it = (typeOrItem && typeof typeOrItem==='object') ? typeOrItem : null;
   const type = it ? it.type : typeOrItem;
   // work closed in the field app → "לחיוב": Hila's job ends when the invoice is issued (payment is tracked in the bookkeeping app)
+  if(it && it.type==='invoice' && it.source==='vaslog'){
+    return ({ todo:'ממתין לחיוב', doing:'ממתין לחיוב', done:'הועבר לחיוב ✓', cancelled:'ללא חיוב' })[status] || status;
+  }
   if(it && it.type==='invoice' && it.source==='vasapp'){
     return ({ todo:'לחיוב', doing:'בטיפול', done:'חויב ✓', cancelled:'ללא חיוב' })[status] || status;
   }
@@ -2498,7 +2520,7 @@ function render(){
     today:['הפוקוס שלי', new Date().toLocaleDateString('he-IL',{weekday:'long', day:'numeric', month:'long', year:'numeric'})],
     board:['לוח משימות', 'כל המשימות הפתוחות לפי סטטוס'],
     calls:['קריאות שירות', 'פתיחה, תזמון ושיבוץ מהמשרד — הקריאה עוברת ישר לאפליקציית השטח'],
-    worklogs:['יומני עבודה', 'כל יומן שעובד ממלא באפליקציית השטח — לפי יום עבודה'],
+    worklogs:['יומני עבודה', 'יומנים שהעובדים מילאו באפליקציית השטח — מצטברים עד שמועברים לחיוב ואז עוברים לארכיון'],
     teamtrack:['מעקב צוות', 'מה כל אחד סגר, מה פתוח ומה באיחור — במבט אחד'],
     purchases:['בקשות רכש', 'הזמנת חומר וציוד מספקים — מהבקשה ועד שהסחורה מתקבלת'],
     invoices:['חשבונות לשליחה', 'מעקב אחרי חשבונות ללקוחות עד לתשלום'],
@@ -2542,7 +2564,7 @@ function render(){
    הכתיבה היחידה מכאן: שדה review על היומן (מאושר / לא מאושר, מי ומתי). עריכת היומן באפליקציה
    שומרת אותו מחדש בלי השדה, כך שיומן שתוקן אחרי החלטה חוזר ל"ממתין לבדיקה". */
 let wlogs = [], wlogUnsub = null, wlogErr = '', wlogLoaded = false, wlogDay = '';
-let wlogFilter = 'all', wlogAllPending = false;
+let wlogFilter = 'all', wlogAllPending = false, wlogLinkMapCache = null;
 function startWlogSync(){
   if(wlogUnsub || !window.__vasapp || !vasAppReadyUser) return;
   if(!isOfficeRole()) return;
@@ -2567,9 +2589,9 @@ function stopWlogSync(){
 function updateWlogBadge(){
   const el = document.getElementById('nb-worklogs');
   if(!el) return;
+  const n = wlogPendingBill().length;
   const from = wlogShiftDay(todayStr(), -6);
-  const n = wlogs.filter(l=>l.date>=from && wlogStatus(l)==='pending').length;
-  el.textContent = n; el.classList.toggle('warn', n>0);
+  el.textContent = n; el.classList.toggle('warn', wlogs.some(l=>l.date>=from && wlogStatus(l)==='pending'));
 }
 function wlogShiftDay(day, off){
   const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + off);
@@ -2651,7 +2673,7 @@ function vasBillLogs(it){
   return wlogs.filter(l=>near.has(l.date) && siteOk(l)).sort(byNum);
 }
 function vasBillLogChipsHtml(it, sep){
-  return vasBillLogs(it).map(l=>`<span class="wlref" title="יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)}">יומן <b>${wlogNum(l.number)}</b> · ${escapeHtml(wlogShortDate(l.date))}</span>`).join(sep||' ');
+  return vasBillLogs(it).map(l=>`<span class="wlref wlref-link" role="button" title="יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} — לחיצה לפתיחת היומן" onclick="event.stopPropagation();printWlogHub('${l.id}')">יומן <b>${wlogNum(l.number)}</b> · ${escapeHtml(wlogShortDate(l.date))}</span>`).join(sep||' ');
 }
 async function wlogSetReview(id, status){
   const l = wlogs.find(x=>x.id===id); if(!l || !isOfficeRole() || !window.__vasapp) return;
@@ -2822,9 +2844,10 @@ function wlogCardHtml(l){
     ${l.companyNotes?`<div class="wl-sec">הערות החברה</div><div>${escapeHtml(l.companyNotes)}</div>`:''}
     <div class="wl-foot muted">${marks.join(' · ')}</div>
     ${wlogReviewHtml(l)}
+    ${wlogBillLineHtml(l, wlogLinkMapCache)}
   </div>`;
 }
-function renderWorklogsView(){
+function renderWorklogsDayView(){
   if(!window.__vasapp || !vasAppReadyUser){
     return `<div class="empty"><div class="big">🔌</div>היומנים מגיעים מאפליקציית השטח, וצריך להתחבר אליה פעם אחת מהמחשב הזה.<br><br>
       <button class="btn btn-primary" onclick="openVasAppLoginDialog()">התחברות לאפליקציית השטח</button></div>`;
@@ -2864,8 +2887,204 @@ function renderWorklogsView(){
     </div>
     <div class="wl-summary"><b>${wlogAllPending?'כל היומנים שממתינים לבדיקה':escapeHtml(wlogDayLabel(wlogDay))}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
   if(!list.length) html += `<div class="empty"><div class="big">📭</div>${wlogAllPending?'אין יומנים שממתינים לבדיקה.':dayAll.length?'אין יומנים בסינון הזה.':'לא מולא יומן עבודה ליום הזה.'}</div>`;
-  else html += `<div class="wl-grid">${list.map(wlogCardHtml).join('')}</div>`;
+  else { wlogLinkMapCache = wlogLinkMap(); html += `<div class="wl-grid">${list.map(wlogCardHtml).join('')}</div>`; }
   return html;
+}
+
+function renderWorklogsView(){
+  if(!window.__vasapp || !vasAppReadyUser || wlogErr || !wlogLoaded) return renderWorklogsDayView();
+  const n = wlogPendingBill().length;
+  const tabs = `<div class="filterbar wl-modes">
+    <div class="chip ${wlogMode==='bill'?'active':''}" onclick="wlogMode='bill';render()">💳 ממתינים לחיוב · ${n}</div>
+    <div class="chip ${wlogMode==='day'?'active':''}" onclick="wlogMode='day';render()">📅 לפי יום ובדיקה</div>
+  </div>`;
+  return tabs + (wlogMode==='bill' ? renderWorklogsBillView() : renderWorklogsDayView());
+}
+
+/* ============================= יומני עבודה → חיוב → ארכיון =============================
+   יומן עבודה שעובד מילא באופן יזום (לא חלק מקריאה/משימה שכבר נכנסה ל"חשבונות לשליחה")
+   מצטבר כאן ברשימת "ממתינים לחיוב", מקובץ לפי אתר. הילה / בן מסמנים יומן אחד או כמה יחד
+   "הועבר לחיוב" עם מספר החשבונית (או "ללא חיוב") — ואז נוצר בשבילו פריט סגור בתיקיית hub_items
+   (id קבוע wlbill_<id היומן>, סוג חשבון, source='vaslog') שעובר ישר לארכיון עם מספר החשבונית.
+   שום דבר לא נכתב לאפליקציית השטח, כך שעריכת יומן שם לא מוחקת את סימון החיוב.
+   יומן שמשויך (לפי אתר + תאריך) לעבודה שנסגרה באפליקציה מופיע עם החשבון שלה ולא כאן. */
+let wlogMode = 'bill';
+const wlogSel = new Set();
+function wlogBillId(logId){ return 'wlbill_' + logId; }
+function wlogBillItem(l){ return state.items.find(i=>i.id===wlogBillId(l.id)) || null; }
+function wlogLinkMap(){
+  const m = new Map();
+  if(!wlogs.length) return m;
+  state.items.forEach(it=>{
+    if(it.type!=='invoice' || it.source!=='vasapp') return;
+    vasBillLogs(it).forEach(l=>{ if(!m.has(l.id)) m.set(l.id, it); });
+  });
+  return m;
+}
+function wlogBillState(l, linkMap){
+  const b = wlogBillItem(l);
+  if(b && !isOpenStatus(b)) return b.status==='cancelled' ? 'none' : 'billed';
+  if((linkMap||wlogLinkMap()).has(l.id)) return 'linked';
+  return 'pending';
+}
+function wlogPendingBill(linkMap){
+  const lm = linkMap || wlogLinkMap();
+  return wlogs.filter(l=>wlogBillState(l, lm)==='pending');
+}
+function wlogWorkShort(l){
+  const t = (l.work||[]).map(w=>String(w.desc||'').trim()).filter(Boolean).join(' · ');
+  return t.length>110 ? t.slice(0,108)+'…' : t;
+}
+function wlogBillLineHtml(l, linkMap){
+  const st = wlogBillState(l, linkMap);
+  if(st==='billed' || st==='none'){
+    const b = wlogBillItem(l);
+    return `<div class="wl-billline wl-b-${st}">
+      <span>${st==='billed' ? `💳 הועבר לחיוב${b.invNo?` · חשבונית <b class="ltr">${escapeHtml(b.invNo)}</b>`:''}` : '➖ ללא חיוב'} · ${escapeHtml(b.completedBy||'')} · ${escapeHtml(heDate(b.doneDate))}</span>
+      <button class="btn btn-sm btn-ghost" onclick="wlogBillUndo('${l.id}')">ביטול</button></div>`;
+  }
+  if(st==='linked'){
+    const it = (linkMap||wlogLinkMap()).get(l.id);
+    return `<div class="wl-billline wl-b-linked"><span>🔗 משויך ל${isOpenStatus(it)?'חשבון לשליחה':'חשבון שנסגר'}: <a href="#" onclick="event.preventDefault();openDetail('${it.id}')">${escapeHtml(String(it.title||'').replace(/^לחיוב:\s*/,''))}</a></span>
+      <button class="btn btn-sm btn-ghost" title="לחייב את היומן הזה בנפרד מהחשבון של הקריאה" onclick="wlogOpenBillDialog(['${l.id}'])">חיוב נפרד</button></div>`;
+  }
+  return `<div class="wl-billline"><span class="muted">ממתין לחיוב</span>
+    <button class="btn btn-sm btn-primary" onclick="wlogOpenBillDialog(['${l.id}'])">הועבר לחיוב</button></div>`;
+}
+function wlogToggleSel(id, on){ if(on) wlogSel.add(id); else wlogSel.delete(id); wlogRefreshSelBar(); }
+function wlogToggleGroup(ids, on){
+  ids.forEach(id=>on ? wlogSel.add(id) : wlogSel.delete(id));
+  ids.forEach(id=>{ const c = document.getElementById('wlsel_'+id); if(c) c.checked = on; });
+  wlogRefreshSelBar();
+}
+function wlogRefreshSelBar(){
+  const bar = document.getElementById('wlSelBar'); if(!bar) return;
+  const sel = wlogs.filter(l=>wlogSel.has(l.id));
+  const hrs = Math.round(sel.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
+  bar.classList.toggle('show', sel.length>0);
+  const t = document.getElementById('wlSelTxt');
+  if(t) t.innerHTML = `נבחרו <b>${sel.length}</b> יומנים · ${hrs} שעות`;
+}
+function renderWorklogsBillView(){
+  const lm = wlogLinkMap();
+  const pend = wlogPendingBill(lm);
+  [...wlogSel].forEach(id=>{ if(!pend.some(l=>l.id===id)) wlogSel.delete(id); });
+  const linkedCnt = wlogs.filter(l=>wlogBillState(l, lm)==='linked').length;
+  let html = `<div class="wl-summary"><b>יומני עבודה שממתינים לחיוב</b> · ${pend.length} יומנים · ${Math.round(pend.reduce((s,l)=>s+wlogHours(l),0)*100)/100} שעות
+    <div class="hint" style="margin-top:6px">יומן שסומן "הועבר לחיוב" עובר לארכיון עם מספר החשבונית. אפשר לסמן כמה יומנים יחד על אותה חשבונית.
+    ${linkedCnt?` ${linkedCnt} יומנים נוספים משויכים לקריאות / משימות ומופיעים ב"חשבונות לשליחה".`:''}</div></div>`;
+  if(!pend.length) return html + `<div class="empty"><div class="big">✅</div>אין יומני עבודה שממתינים לחיוב.</div>`;
+  const groups = {};
+  pend.forEach(l=>{ const k = wlogSiteName(l); (groups[k] = groups[k] || []).push(l); });
+  const names = Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length || a.localeCompare(b,'he'));
+  html += `<div class="wl-selbar" id="wlSelBar"><span id="wlSelTxt"></span>
+      <button class="btn btn-sm btn-primary" onclick="wlogOpenBillDialog([...wlogSel])">הועבר לחיוב</button>
+      <button class="btn btn-sm btn-ghost" onclick="wlogToggleGroup([...wlogSel], false)">ניקוי בחירה</button></div>`;
+  names.forEach(name=>{
+    const list = groups[name].sort((a,b)=>a.date.localeCompare(b.date) || (a.number||0)-(b.number||0));
+    const ids = list.map(l=>l.id);
+    const allOn = ids.every(id=>wlogSel.has(id));
+    const hrs = Math.round(list.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
+    html += `<div class="wl-group">
+      <div class="wl-ghead">
+        <label class="wl-chk"><input type="checkbox" ${allOn?'checked':''} onchange='wlogToggleGroup(${escapeAttr(JSON.stringify(ids))}, this.checked)'></label>
+        <div class="wl-gname">${escapeHtml(name)}</div>
+        <div class="muted">${list.length} יומנים · ${hrs} שעות · ${escapeHtml(wlogShortDate(list[0].date))}${list.length>1?' – '+escapeHtml(wlogShortDate(list[list.length-1].date)):''}</div>
+      </div>
+      <table class="wl-btable"><thead><tr><th></th><th>יומן</th><th>תאריך</th><th>עבודה שבוצעה</th><th>מילא/ה</th><th>שעות</th><th>בדיקה</th><th></th></tr></thead><tbody>
+      ${list.map(l=>{
+        const rs = wlogStatus(l);
+        return `<tr>
+          <td><label class="wl-chk"><input type="checkbox" id="wlsel_${l.id}" ${wlogSel.has(l.id)?'checked':''} onchange="wlogToggleSel('${l.id}', this.checked)"></label></td>
+          <td class="wl-mono"><b>${wlogNum(l.number)}</b></td>
+          <td class="wl-nowrap"><a href="#" title="פתיחת היום הזה" onclick="event.preventDefault();wlogMode='day';wlogSetDay('${l.date}')">${escapeHtml(wlogShortDate(l.date))}</a></td>
+          <td>${escapeHtml(wlogWorkShort(l))||'<span class="muted">—</span>'}${l.signId?'':' <span class="wl-miss">· בלי חתימה</span>'}</td>
+          <td class="wl-nowrap">${escapeHtml(l.createdByName||'')}</td>
+          <td class="wl-nowrap">${wlogHours(l)}</td>
+          <td><span class="wl-status wl-${rs}">${rs==='approved'?'מאושר':rs==='rejected'?'לא מאושר':'ממתין'}</span></td>
+          <td class="wl-nowrap"><button class="btn btn-sm" onclick="printWlogHub('${l.id}')">הצגה / הדפסה</button>
+            <button class="btn btn-sm btn-primary" onclick="wlogOpenBillDialog(['${l.id}'])">הועבר לחיוב</button></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table></div>`;
+  });
+  setTimeout(wlogRefreshSelBar, 0);
+  return html;
+}
+function wlogOpenBillDialog(ids){
+  ids = (ids||[]).filter(id=>wlogs.some(l=>l.id===id));
+  if(!ids.length){ showToast('לא נבחרו יומנים'); return; }
+  if(!isOfficeRole() || !window.__hub){ showToast('אין הרשאה'); return; }
+  const logs = ids.map(id=>wlogs.find(l=>l.id===id)).sort((a,b)=>a.date.localeCompare(b.date));
+  const sites = [...new Set(logs.map(wlogSiteName))];
+  const hrs = Math.round(logs.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
+  const arg = escapeAttr(JSON.stringify(ids));
+  showModal(`<div id="wlBillModal">
+    <div class="modal-head"><h2>💳 הועבר לחיוב — ${logs.length===1?'יומן '+wlogNum(logs[0].number):logs.length+' יומנים'}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="sc-sum">${escapeHtml(sites.join(', '))}<br><span class="muted">${logs.map(l=>wlogNum(l.number)+' · '+wlogShortDate(l.date)).join(' &nbsp;|&nbsp; ')} · ${hrs} שעות</span></div>
+    <label class="field"><b>מספר חשבונית</b><input type="text" id="wlbill_inv" maxlength="40" dir="ltr" placeholder="לדוגמה: 10234"></label>
+    <p class="hint">${logs.length>1?'כל היומנים שנבחרו יירשמו על אותה חשבונית ויעברו לארכיון.':'היומן יעבור לארכיון עם מספר החשבונית.'}</p>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" onclick='wlogBillSubmit(${arg},"billed")'>שמירה והעברה לארכיון</button>
+      <button type="button" class="btn" title="אחריות / כלול בחוזה — עובר לארכיון בלי חשבונית" onclick='wlogBillSubmit(${arg},"none")'>ללא חיוב</button>
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">ביטול</button>
+    </div></div>`);
+  setTimeout(()=>{ const f = document.getElementById('wlbill_inv'); if(f) try{ f.focus(); }catch(e){} }, 30);
+}
+async function wlogBillSubmit(ids, kind){
+  const inv = kind==='billed' ? String((document.getElementById('wlbill_inv')||{}).value||'').trim().slice(0,40) : '';
+  if(kind==='billed' && !inv && !window.confirm('לא הוזן מספר חשבונית. להעביר לארכיון בלי מספר?')) return;
+  const H = window.__hub; if(!H) return;
+  const today = todayStr(), who = state.currentUser || '';
+  const logs = ids.map(id=>wlogs.find(l=>l.id===id)).filter(Boolean);
+  const batch = H.writeBatch(H.db);
+  const made = [];
+  logs.forEach(l=>{
+    const site = wlogSiteName(l);
+    const crew = (l.crew||[]).map(c=>`${c.name} ${c.hours||0} ש׳`).join(', ');
+    const desc = [
+      `יומן עבודה ${wlogNum(l.number)} מתאריך ${wlogFmtDate(l.date)} — ${site}`,
+      (l.work||[]).map(w=>`• ${w.desc}${w.qty!=null&&w.qty!==''?` — ${w.qty} ${w.unit||''}`:''}`).join('\n'),
+      crew ? `עובדים: ${crew} (סה״כ ${wlogHours(l)} שעות)` : '',
+      l.createdByName ? `מילא/ה: ${l.createdByName}` : '',
+      kind==='billed' ? `💳 הועבר לחיוב${inv?' · חשבונית '+inv:''}` : '➖ ללא חיוב',
+    ].filter(Boolean).join('\n');
+    const item = {
+      id: wlogBillId(l.id), type:'invoice',
+      title: (`יומן ${wlogNum(l.number)} · ${site} · ${wlogShortDate(l.date)}` + (kind==='billed' ? (inv?` — חשבונית ${inv}`:'') : ' — ללא חיוב')).slice(0, VASBILL_TITLE_MAX),
+      desc, client: site, amount:'', time:'', assignee: who, priority:'normal', dueDate: today,
+      status: kind==='billed' ? 'done' : 'cancelled', createdDate: today, activeDate: today,
+      doneDate: today, doneAt: Date.now(), completedBy: who, rolloverCount:0,
+      fileData:'', fileName:'', fileType:'', fileChunked:false, fileChunkCount:0, terms:'', paymentMethod:'',
+      source:'vaslog', vasKind:'log', vasId: l.id, vasClosedAt: l.date, vasClosedBy: l.createdByName||'',
+      vasBacklog:false, vasBillPending:false, vasBillWant:null, vasBillSeen:'', vasBillState: kind==='billed'?'billed':'none', vasBillSyncedClose:false,
+      invNo: inv,
+      log: [{ ts: nowTs(), actor: who, text: kind==='billed' ? `הועבר לחיוב${inv?' · חשבונית '+inv:''} ע״י ${who}` : `סומן ללא חיוב ע״י ${who}` }],
+    };
+    batch.set(H.doc(H.db, FS.items, item.id), item);
+    made.push(item);
+  });
+  closeModal();
+  try{
+    await batch.commit();
+    made.forEach(it=>{ const i = state.items.findIndex(x=>x.id===it.id); if(i===-1) state.items.push(it); else state.items[i] = it; wlogSel.delete(it.vasId); });
+    showToast(kind==='billed' ? `💳 ${made.length} יומנים הועברו לחיוב ולארכיון` : `${made.length} יומנים סומנו ללא חיוב`);
+    updateWlogBadge(); render();
+  }catch(err){
+    console.error('worklog billing write failed', err);
+    showToast(err && err.code==='permission-denied' ? '❌ אין הרשאה לשמור — צריך לבדוק את הרשאות השרת' : 'השמירה נכשלה — נסו שוב');
+  }
+}
+function wlogBillUndo(logId){
+  const it = state.items.find(i=>i.id===wlogBillId(logId)); if(!it) return;
+  showConfirm('להחזיר את היומן לרשימת הממתינים לחיוב? הרישום בארכיון יימחק.', async ()=>{
+    try{
+      const { db, doc, deleteDoc } = window.__hub;
+      await deleteDoc(doc(db, FS.items, it.id));
+      state.items = state.items.filter(i=>i.id!==it.id);
+      showToast('היומן הוחזר לממתינים לחיוב'); updateWlogBadge(); render();
+    }catch(err){ console.error(err); showToast('הביטול נכשל'); }
+  }, 'החזרה');
 }
 
 
@@ -3085,6 +3304,7 @@ function updateNavBadges(){
   }
   document.getElementById('nb-board').textContent = open.length;
   document.getElementById('nb-invoices').textContent = open.filter(i=>i.type==='invoice').length;
+  if(wlogLoaded) try{ updateWlogBadge(); }catch(e){}
   document.getElementById('nb-quotes').textContent = open.filter(i=>i.type==='quote').length;
   document.getElementById('nb-archive').textContent = state.items.filter(i=>i.status==='done'||i.status==='cancelled').length;
   const openSuppliers = open.filter(i=>i.type==='supplier_bill');
@@ -7442,6 +7662,7 @@ function addNote(id){
 function setStatus(id, status){
   const it = state.items.find(i=>i.id===id);
   if(!it) return;
+  if(it.source==='vaslog' && (status==='todo' || status==='doing')){ showToast('להחזרת יומן לממתינים לחיוב — מתוך טאב "יומני עבודה" (כפתור ביטול)'); return; }
   const wasOpen = it.status==='todo'||it.status==='doing';
   it.status = status;
   if(status==='done' || status==='cancelled'){
