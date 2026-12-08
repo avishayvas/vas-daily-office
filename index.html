@@ -3413,6 +3413,32 @@ window.vasDigest = function(){
     ready: !!(state.items.length && vasBillData && wlogLoaded) };
 };
 
+/* ---- בדיקת השבוע הבא (נקרא על ידי סוכן הלו"ז של יום חמישי) ---- */
+window.vasWeekCheck = function(){
+  const E = escapeHtml, today = todayStr();
+  const d0 = new Date(today+'T12:00:00'); const sun = dateAddDays(today, 7 - d0.getDay());
+  const days = [0,1,2,3,4].map(i=>dateAddDays(sun, i));
+  const S = schedData || { jobs:{}, workers:[] };
+  const live = j=>j && j.status!=='cancel';
+  const byWorker = (S.workers||[]).filter(w=>w.role!=='contractor').map(w=>({ name:w.name, n: days.map(d=>(S.jobs[d]||[]).filter(j=>live(j) && j.workerId===w.id).length) }));
+  const idle = byWorker.filter(w=>w.n.every(x=>!x)).map(w=>w.name);
+  const calls = ((vasBillData||{}).calls||[]).filter(c=>c && c.status!=='נסגרה');
+  const noTech = calls.filter(c=>!c.technician), noDate = calls.filter(c=>c.technician && !c.schedDate);
+  const empty = days.filter(d=>!(S.jobs[d]||[]).some(live));
+  const td = 'style="padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:center"';
+  let html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#0f172a;max-width:760px">
+    <h1 style="font-size:19px;margin:0 0 4px">הלו"ז של השבוע הבא — ${E(wlogShortDate(days[0]))} עד ${E(wlogShortDate(days[4]))}</h1>
+    <table style="border-collapse:collapse;width:100%;font-size:14px;margin-top:12px" dir="rtl"><tr><th ${td}>עובד</th>${days.map(d=>`<th ${td}>${E(new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'}))} ${E(d.slice(8))}.${E(d.slice(5,7))}</th>`).join('')}</tr>
+    ${byWorker.map(w=>`<tr><td ${td} style="text-align:right">${E(w.name)}</td>${w.n.map(x=>`<td ${td}>${x||'<span style="color:#b91c1c">—</span>'}</td>`).join('')}</tr>`).join('')}</table>`;
+  const sec = (t, list)=> list.length ? `<h2 style="font-size:16px;margin:20px 0 6px">${t} (${list.length})</h2><ul style="margin:0;padding-right:18px">${list.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
+  html += sec('עובדים בלי שום שיבוץ', idle.map(E));
+  html += sec('ימים בלי אף עבודה בלו"ז', empty.map(d=>E(wlogDayLabel(d))));
+  html += sec('קריאות פתוחות בלי טכנאי', noTech.map(c=>E(`${c.customer||''} — ${String(c.desc||'').split('\n')[0]}`)));
+  html += sec('קריאות עם טכנאי אבל בלי תאריך', noDate.map(c=>E(`${c.customer||''} — ${c.technician}`)));
+  html += `<div style="margin-top:20px;font-size:13px"><a href="https://avishayvas.github.io/vas-schedule/">פתיחת הלו"ז השבועי</a> · <a href="${HUB_PUBLIC_URL}">מרכז המשימות</a></div></div>`;
+  return { subject: `לו"ז שבוע הבא — ${idle.length} עובדים בלי שיבוץ, ${noTech.length+noDate.length} קריאות לא מתוזמנות`, html, ready: !!(schedData && vasBillData) };
+};
+
 
 /* ============================= קריאות שירות (מהמשרד → אפליקציית השטח) =============================
    הקריאות עצמן חיות באפליקציית השטח (vas/punch → calls). כאן רואים אותן חי (אותו snapshot של vasBillData),
