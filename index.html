@@ -802,6 +802,9 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
 .hrs-bad{color:var(--red); font-weight:600;} .hrs-warn{color:var(--amber); font-weight:600;}
 .hrs-bad-row td{background:var(--red-soft);} .hrs-abs-row td{color:var(--text-dim); background:var(--panel2);}
 .hrs-total td{font-weight:600; border-top:2px solid var(--line); border-bottom:0;}
+.att-box{border:1px solid var(--line); border-radius:10px; padding:10px; margin:8px 0 10px; background:var(--panel);}
+.att-head{font-size:12px; color:var(--text-faint);}
+.att-status{font-weight:600; margin:2px 0 8px; font-size:13.5px;}
 .wl-billline{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--panel2); font-size:13px;}
 .wl-billline.wl-b-billed{background:var(--green-soft); color:var(--green);}
 .wl-billline.wl-b-linked{background:var(--panel2);}
@@ -930,6 +933,7 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
         <span class="name" id="whoamiName">—</span>
         <span class="role-badge" id="whoamiRole"></span>
       </div>
+      <div class="att-box" id="attBox" style="display:none"></div>
       <button type="button" class="btn btn-sm" id="notifToggleBtn" style="width:100%; margin-bottom:4px" onclick="toggleBrowserNotifications()">הפעל התראות בדפדפן</button>
       <div class="notif-hint" id="notifHint">ההתראות מגיעות רק כשהמערכת פתוחה בלשונית בדפדפן. כשהיא סגורה - נדנוד בוואטסאפ מגיע לטלפון.</div>
       <button class="btn btn-sm" style="width:100%; margin-bottom:6px" onclick="openChangePasswordModal()">החלפת סיסמה</button>
@@ -1877,6 +1881,7 @@ window.__vasAppReady = function(user){
   startVasAppSync();
   startWlogSync();
   startSchedSync();
+  setTimeout(attStart, 1500);
   if(currentView==='worklogs') render();
 };
 window.__vasAppSignedOut = function(){
@@ -2251,6 +2256,7 @@ function onVasAppBillingSnapshot(data){ vasBillData = data || null; vasBillDataV
    reconciliation runs once per vas-app snapshot, so two sessions can't ping-pong on a lagging copy. */
 function vasBillSync(){
   try{ if(isOfficeRole() && vasBillData){ startSchedSync(); schedReconcileSoon(); } }catch(e){}
+  try{ if(vasBillData) attStart(); }catch(e){}
   if(!isOfficeRole() || !vasBillData || !window.__hub || !state.currentUserId || dailyAlertPending) return;
   if(!vasAppUnsub || !vasAppReadyUser || vasAppUnavailable) return;
   startWlogSync(); // יומני העבודה נדרשים גם כאן - מספר ותאריך היומן ליד כל עבודה לחיוב
@@ -3697,6 +3703,90 @@ function hrsPrint(){
   w.document.write(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח שעות</title><style>${css}</style></head><body>${body}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
   w.document.close();
 }
+
+/* ============================= החתמת כרטיס מהמשרד =============================
+   עובדי משרד (למשל הילה) מחתימים כניסה ויציאה ישר ממרכז המשימות. הרישום נכתב לאותו מקום שבו
+   נשמרות ההחתמות של אפליקציית השטח (vas/checkins), ולכן מופיע בדוח השעות יחד עם כל הצוות.
+   תזכורת קופצת בשעה הקבועה של כל עובד (ATT_REMIND), רק בימי ראשון עד חמישי. */
+const ATT_REMIND = { 'הילה': { in:'09:00', out:'15:00' } };
+let attList = null, attUnsub = null, attBusy = false;
+function attName(){
+  const team = (vasBillData && vasBillData.team) || [];
+  const me = state.currentUser || '';
+  return team.some(m=>m && m.name===me) ? me : '';
+}
+function attStart(){
+  if(attUnsub || !window.__vasapp || !vasAppReadyUser || !attName()) return;
+  try{
+    const { db, doc, onSnapshot } = window.__vasapp;
+    attUnsub = onSnapshot(doc(db, 'vas', 'checkins'), s=>{ attList = (s.exists() && s.data().list) || []; attRender(); attCheckRemind(); },
+      e=>{ console.warn('checkins', e && e.code); attList = null; attRender(); });
+  }catch(e){ console.error(e); }
+}
+function attMine(){
+  const name = attName(), d = todayStr();
+  return (attList||[]).filter(c=>c && c.by===name && c.d===d && c.kind!=='absence' && c.t).sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+}
+function attNowHM(){ const n = new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function attRender(){
+  const box = document.getElementById('attBox'); if(!box) return;
+  const name = attName();
+  if(!name || attList===null){ box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  const mine = attMine(), last = mine[mine.length-1], first = mine.find(c=>c.type==='in');
+  const on = last && last.type==='in';
+  box.innerHTML = `<div class="att-head">נוכחות היום</div>
+    <div class="att-status">${on ? `בעבודה מ-${escapeHtml(first ? first.t : last.t)}` : last ? `יצאת ב-${escapeHtml(last.t)}` : 'עוד לא הוחתם'}</div>
+    <button type="button" class="btn btn-sm ${on?'':'btn-primary'}" style="width:100%" ${attBusy?'disabled':''} onclick="attClock('${on?'out':'in'}')">${on ? 'החתמת יציאה' : last ? 'החתמת כניסה חוזרת' : 'החתמת כניסה'}</button>`;
+}
+async function attClock(type){
+  const name = attName(); if(!name || attBusy) return;
+  attBusy = true; attRender();
+  const rec = { id: 'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), kind:'day', type, by:name, d: todayStr(), t: attNowHM(), site:'משרד', src:'hub', noGps:true };
+  try{
+    const { db, doc, runTransaction } = window.__vasapp;
+    const ref = doc(db, 'vas', 'checkins');
+    await runTransaction(db, async tx=>{
+      const s = await tx.get(ref);
+      const list = ((s.exists() && s.data().list) || []).slice();
+      list.push(rec);
+      if(s.exists()) tx.update(ref, { list }); else tx.set(ref, { list });
+    });
+    showToast(type==='in' ? `נכנסת ב-${rec.t}. יום טוב` : `יצאת ב-${rec.t}`);
+    if(document.getElementById('attPrompt')) closeModal();
+  }catch(e){ console.error('clock', e); showToast(e && e.code==='permission-denied' ? 'אין הרשאה לשמור החתמה' : 'ההחתמה לא נשמרה, נסו שוב'); }
+  attBusy = false; attRender();
+}
+/* תזכורת קופצת: כניסה בשעה הקבועה אם עוד לא הוחתם, ויציאה אם היום עדיין פתוח */
+function attSnoozeKey(type){ return 'attSnooze_'+attName()+'_'+todayStr()+'_'+type; }
+function attCheckRemind(){
+  const name = attName(), cfg = ATT_REMIND[name];
+  if(!cfg || attList===null) return;
+  const dow = new Date().getDay(); if(dow===5 || dow===6) return;
+  if(document.getElementById('overlay').classList.contains('show')) return;
+  const now = attNowHM(), mine = attMine(), last = mine[mine.length-1];
+  if(mine.some(c=>c.kind==='absence')) return;
+  let type = '';
+  if(now>=cfg.in && !mine.some(c=>c.type==='in')) type = 'in';
+  else if(now>=cfg.out && last && last.type==='in') type = 'out';
+  if(!type) return;
+  let until = ''; try{ until = localStorage.getItem(attSnoozeKey(type)) || ''; }catch(e){}
+  if(until && now < until) return;
+  showModal(`<div id="attPrompt">
+    <div class="modal-head"><h2>${type==='in' ? 'בוקר טוב, '+escapeHtml(name) : 'סיום יום עבודה'}</h2><button class="modal-close" onclick="attSnooze('${type}',60)">✕</button></div>
+    <p style="margin:4px 0 18px">${type==='in' ? `השעה ${now}. להחתים כניסה לעבודה?` : `השעה ${now} והיום עדיין פתוח. להחתים יציאה?`}</p>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" onclick="attClock('${type}')">${type==='in' ? 'החתמת כניסה' : 'החתמת יציאה'}</button>
+      <button type="button" class="btn" onclick="attSnooze('${type}',15)">להזכיר בעוד 15 דקות</button>
+    </div></div>`);
+  try{ if(notifPermission()==='granted') new window.Notification(type==='in' ? 'החתמת כניסה' : 'החתמת יציאה', { body: type==='in' ? 'להחתים כניסה לעבודה במרכז המשימות' : 'היום עדיין פתוח, להחתים יציאה', tag:'hub-att-'+type, lang:'he', dir:'rtl' }); }catch(e){}
+}
+function attSnooze(type, min){
+  const n = new Date(Date.now() + min*60000);
+  try{ localStorage.setItem(attSnoozeKey(type), String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')); }catch(e){}
+  closeModal();
+}
+setInterval(()=>{ try{ attStart(); attCheckRemind(); }catch(e){} }, 60000);
 
 
 /* ============================= קריאות שירות (מהמשרד → אפליקציית השטח) =============================
