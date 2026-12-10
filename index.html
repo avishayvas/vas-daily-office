@@ -2324,8 +2324,9 @@ function vasBillItemFrom(kind, x, data, backlog){
 function vasBillImport(){
   const data = vasBillData;
   const awaiting = [
-    ...(data.tasks||[]).filter(t=>t && t.id && vasFinal('task', t) && !t.billing).map(x=>({ kind:'task', x })),
-    ...(data.calls||[]).filter(c=>c && c.id && vasFinal('call', c) && !c.billing).map(x=>({ kind:'call', x })),
+    // נוהל 7: עבודה שנסגרה לפי הנוהל עוברת לחיוב רק אחרי אישור בדיקת המשרד
+    ...(data.tasks||[]).filter(t=>t && t.id && vasFinal('task', t) && !t.billing && !(t.proc && (t.review||{}).status!=='approved')).map(x=>({ kind:'task', x })),
+    ...(data.calls||[]).filter(c=>c && c.id && vasFinal('call', c) && !c.billing && !(c.proc && (c.review||{}).status!=='approved')).map(x=>({ kind:'call', x })),
   ];
   const have = new Set(state.items.map(i=>i.id));
   const firstRun = !vasBillFirstRunDone && !state.items.some(i=>i.source==='vasapp');
@@ -3970,6 +3971,302 @@ function saveHubEquip(id){
 const SC_URGENCIES = ['דחוף','גבוה','רגיל','נמוך'];
 const SC_STATUSES = ['חדשה','שובצה','בטיפול','המשך טיפול','נסגרה'];
 let scFilter = 'open', scSearch = '';
+/* ==================== נוהל עבודה בשטח VAS-OPS-01 - צד המשרד ====================
+   נוהל 1: פתיחת קריאה עם שדות חובה, "ממתין לפרטים" עד שהם מלאים.
+   נוהל 2: הכנה ושילוח (צ'קליסט נספח א), אישור קבלה של הטכנאי.
+   נוהל 7: בדיקת עבודה שהסתיימה (צ'קליסט נספח ג) - מאושר לחיוב / החזרה לטכנאי. רק מאושר עובר לחשבונות לשליחה.
+   נוהל 8: חריגות מהשטח - הנחיה וסגירה.
+   בקרה שבועית לאבישי. אותם שדות כמו באפליקציית השטח. */
+const PROC_JOB_TYPES = ['קריאת שירות / תקלה','התקנה קטנה','פרויקט ביצוע','פרויקט מפתח','תחזוקה ובדיקות'];
+const PROC_SYSTEMS = ['מצלמות','גילוי אש','בקרת כניסה','תקשורת','אזעקה'];
+const PROC_PAYERS = ['לקוח','חוזה / מנורה','אחריות'];
+const PROC_DISPATCH = [
+  'מועד וחלון הגעה מתואמים עם איש הקשר',
+  'אישור כניסה לאתר הוסדר (במתקן מאובטח: שמות ותעודות זהות מראש)',
+  'תיק עבודה בקריאה: כתב כמויות, תוכניות, תיעוד מביקור קודם',
+  'חומר מוכן במחסן או אספקה מהספק מאושרת',
+  'אישור כספי: הצעה מאושרת, חוזה, או אישור של בן / אבישי',
+];
+const PROC_REVIEW = [
+  'דיווח ביצוע ברור וכמויות מדויקות',
+  'צילומי לפני ואחרי מצורפים',
+  'בדיקות לפני יציאה סומנו לכל המערכות',
+  'נתוני מערכת: טופס מצורף ודף סיסמאות התקבל (אם הוגדר ציוד)',
+  'חתימת לקוח או אישור בכתב',
+  'יומן עבודה של אותו יום קיים',
+  'עבודה נוספת או חריגה תומחרה / טופלה',
+];
+
+const PROC_START = '2026-12-10'; // פריטים מלפני כניסת הנוהל לא מסומנים כחסרים
+function procIsNew(x){ return String(x.created||'').slice(0,10) >= PROC_START || x.status==='חדשה'; }
+function procFinalH(kind, x){ return kind==='task' ? ['בוצע','אושר'].includes(x.status) : x.status==='נסגרה'; }
+function procAssigneeH(kind, x){ return kind==='task' ? x.assignee : x.technician; }
+function procMissingFields(c){
+  const m = [];
+  if(!c.customer) m.push('לקוח / אתר');
+  if(!c.desc) m.push('תיאור');
+  if(!c.contactName) m.push('איש קשר');
+  if(!c.phone) m.push('טלפון');
+  if(!c.jobType) m.push('סוג עבודה');
+  if(!c.payer) m.push('מי משלם');
+  if(c.payer==='לקוח' && !c.quoteRef && c.urgency!=='דחוף') m.push('הצעת מחיר / הזמנה (או אישור בן / אבישי)');
+  return m;
+}
+function procDispatchDone(c){ const d = (c.dispatch||{}).checks || {}; return PROC_DISPATCH.every(k=>d[k]); }
+function procOpenIssuesH(x){ return (x.issues||[]).filter(i=>!i.res); }
+function procMediaN(x, tag){ return (x.media||[]).filter(m=>m && m.tag===tag).length; }
+/* השלב של הקריאה בשרשרת הנוהל */
+function procStage(kind, x){
+  if(x.billing) return x.billing.state==='billed' ? { t:'חויב', c:'ok' } : { t:'ללא חיוב', c:'dim' };
+  if(procFinalH(kind, x)){
+    if(!x.proc) return { t:'הסתיים, ממתין לחיוב', c:'dim' };
+    const st = (x.review||{}).status;
+    if(st==='approved') return { t:'מאושר לחיוב', c:'ok' };
+    if(st==='returned') return { t:'הוחזר לטכנאי', c:'bad' };
+    if(st==='resubmitted') return { t:'נשלח שוב לבדיקה', c:'warn' };
+    return { t:'לבדיקת המשרד', c:'warn' };
+  }
+  if(procOpenIssuesH(x).length) return { t:'חריגה ממתינה להנחיה', c:'bad' };
+  if(kind==='call' && procIsNew(x) && procMissingFields(x).length) return { t:'ממתין לפרטים', c:'bad' };
+  if(!procAssigneeH(kind, x)) return { t:'מוכן לשיבוץ', c:'warn' };
+  const me = procAssigneeH(kind, x);
+  if((x.presence||[]).some(p=>p.type==='in' && p.d===todayStr())) return { t:'באתר', c:'ok' };
+  if(kind==='call' && procIsNew(x) && !procDispatchDone(x)) return { t:'שובץ, הכנה לא הושלמה', c:'warn' };
+  if(!(x.ack && x.ack.by) && (procIsNew(x) || (x.schedDate && x.schedDate>=todayStr()))) return { t:'הטכנאי לא אישר קבלה', c:'warn' };
+  if(x.status==='המשך טיפול') return { t:'המשך טיפול', c:'dim' };
+  return { t:'מוכן לביצוע', c:'ok' };
+}
+function procStageHtml(kind, x){
+  const s = procStage(kind, x);
+  const col = s.c==='ok' ? 'var(--green)' : s.c==='bad' ? 'var(--red)' : s.c==='warn' ? '#A15C07' : 'var(--text-dim)';
+  return `<span style="font-weight:600;color:${col};white-space:nowrap">${escapeHtml(s.t)}</span>`;
+}
+/* כתיבה לפריט באפליקציית השטח (קריאות או משימות) בטרנזקציה */
+function procWrite(kind, id, mutator){
+  if(!vasBillCanWrite()) return Promise.reject(new Error('not-connected'));
+  const { db, doc, runTransaction } = window.__vasapp;
+  const ref = doc(db, 'vas', 'punch');
+  const key = kind==='task' ? 'tasks' : 'calls';
+  return runTransaction(db, async tx=>{
+    const snap = await tx.get(ref);
+    if(!snap.exists()) throw new Error('vas/punch doc missing');
+    const arr = ((snap.data()||{})[key] || []).slice();
+    const idx = arr.findIndex(x=>x && x.id===id);
+    if(idx===-1) return false;
+    const x = { ...arr[idx] };
+    if(mutator(x)===false) return false;
+    x.updatedBy = state.currentUser || ''; x.updatedAt = todayStr();
+    arr[idx] = x;
+    tx.update(ref, { [key]: arr });
+    return true;
+  });
+}
+function procFind(kind, id){ return vasBillData ? vasFind(vasBillData, kind, id) : null; }
+function procLabel(kind, x){
+  if(kind==='call') return String(x.customer||'') + ' - ' + String(x.desc||'').split('\n')[0];
+  const p = (vasAppCache.projects||[]).find(p=>p && p.id===x.projectId);
+  return (p ? p.name + ' - ' : '') + String(x.title||'');
+}
+
+/* ---------- שדות הנוהל בחלון הקריאה ---------- */
+function procCallFieldsHtml(f){
+  const sys = f.systems || [];
+  const dchk = (f.dispatch||{}).checks || {};
+  const miss = procMissingFields(f);
+  return `
+    <div class="row2">
+      <label class="field"><b>סוג עבודה *</b><select id="sc_jobtype"><option value="">- לבחור -</option>${PROC_JOB_TYPES.map(j=>`<option${f.jobType===j?' selected':''}>${j}</option>`).join('')}</select></label>
+      <label class="field"><b>מי משלם *</b><select id="sc_payer"><option value="">- לבחור -</option>${PROC_PAYERS.map(j=>`<option${f.payer===j?' selected':''}>${j}</option>`).join('')}</select></label>
+    </div>
+    <div class="row2">
+      <label class="field"><b>איש קשר באתר *</b><input type="text" id="sc_contact" maxlength="60" value="${escapeAttr(f.contactName||'')}"></label>
+      <label class="field"><b>הצעת מחיר / הזמנה</b><input type="text" id="sc_quote" maxlength="60" value="${escapeAttr(f.quoteRef||'')}" placeholder="חובה כשהלקוח משלם"></label>
+    </div>
+    <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">מערכות</b>
+      <div class="sc-crew" id="sc_systems">${PROC_SYSTEMS.map(s=>`<label><input type="checkbox" value="${s}"${sys.includes(s)?' checked':''}>${s}</label>`).join('')}</div>
+    </div>
+    <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">הכנה לשילוח (נספח א)</b>
+      <div id="sc_dispatch" style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${PROC_DISPATCH.map(k=>`<label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text)"><input type="checkbox" style="width:auto" value="${escapeAttr(k)}"${dchk[k]?' checked':''}>${escapeHtml(k)}</label>`).join('')}</div>
+      ${(f.dispatch&&f.dispatch.by)?`<span class="muted" style="font-size:12px">עודכן ע״י ${escapeHtml(f.dispatch.by)} · ${escapeHtml(wlogShortDate(f.dispatch.at||''))}</span>`:''}
+    </div>
+    ${f.id && miss.length ? `<p class="hint" style="color:var(--red)">ממתין לפרטים: ${escapeHtml(miss.join(', '))}</p>` : ''}
+    ${f.ack&&f.ack.by ? `<p class="hint">הטכנאי ${escapeHtml(f.ack.by)} אישר קבלה · ${escapeHtml(wlogShortDate(f.ack.d||''))} ${escapeHtml(f.ack.t||'')}</p>` : (f.technician ? '<p class="hint" style="color:#A15C07">הטכנאי עוד לא אישר קבלת המשימה באפליקציה</p>' : '')}
+    ${procIssuesHtml('call', f)}`;
+}
+function procReadCallFields(){
+  const v = id=>((document.getElementById(id)||{}).value||'').trim();
+  const checks = {};
+  document.querySelectorAll('#sc_dispatch input:checked').forEach(i=>{ checks[i.value] = true; });
+  return { jobType:v('sc_jobtype'), payer:v('sc_payer'), contactName:v('sc_contact'), quoteRef:v('sc_quote'),
+    systems: Array.from(document.querySelectorAll('#sc_systems input:checked')).map(i=>i.value), dispatchChecks: checks };
+}
+function procApplyCallFields(c, f, by){
+  Object.assign(c, { jobType:f.jobType, payer:f.payer, contactName:f.contactName, quoteRef:f.quoteRef, systems:f.systems });
+  const prev = JSON.stringify((c.dispatch||{}).checks||{});
+  if(prev !== JSON.stringify(f.dispatchChecks)) c.dispatch = { checks: f.dispatchChecks, by, at: todayStr() };
+}
+/* נוהל 1 סעיף 4: לא משבצים טכנאי לקריאה שחסרים בה פרטי חובה */
+function procCanAssign(f){
+  if(!f.technician) return true;
+  const miss = procMissingFields(f);
+  if(!miss.length) return true;
+  showToast('לפני שיבוץ טכנאי חסר: ' + miss.join(', '));
+  return false;
+}
+
+/* ---------- חריגות ---------- */
+function procIssuesHtml(kind, x){
+  const list = x.issues || [];
+  if(!list.length) return '';
+  return `<div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">חריגות מהשטח</b>` + list.map(i=>`
+    <div class="sc-sum" style="border-color:${i.res?'var(--line)':'var(--red)'}">
+      <b>${escapeHtml(i.kind)}</b> · ${escapeHtml(i.by)} · ${escapeHtml(wlogShortDate(i.d||''))} ${escapeHtml(i.t||'')}<br>${escapeHtml(i.text||'')}
+      ${i.res ? `<br><span class="muted">טופל ע״י ${escapeHtml(i.res.by)}: ${escapeHtml(i.res.note||'')}</span>`
+        : `<div style="margin-top:6px"><button type="button" class="btn btn-sm" onclick="procResolveIssueH('${kind}','${escapeAttr(x.id)}','${escapeAttr(i.id)}')">הנחיה / טופל</button></div>`}
+    </div>`).join('') + `</div>`;
+}
+function procResolveIssueH(kind, id, iid){
+  const note = window.prompt('ההנחיה לטכנאי / איך טופל:', '');
+  if(note===null) return;
+  const by = state.currentUser || '';
+  procWrite(kind, id, x=>{
+    x.issues = (x.issues||[]).map(i=> i.id===iid ? { ...i, res:{ by, d: todayStr(), t: scNowTime(), note: note.trim() } } : i);
+  }).then(ok=>{ closeModal(); showToast(ok ? 'נרשם ומופיע אצל הטכנאי' : 'הפריט לא נמצא'); })
+    .catch(e=>{ console.error(e); showToast('השמירה נכשלה'); });
+}
+
+/* ---------- בדיקת המשרד (נוהל 7, נספח ג) ---------- */
+function openReviewDialog(kind, id){
+  const x = procFind(kind, id); if(!x){ showToast('הפריט לא נמצא'); return; }
+  const r = x.review || {};
+  const line = (k,val)=>val ? `<div><span class="muted">${k}:</span> ${escapeHtml(String(val))}</div>` : '';
+  const pres = (x.presence||[]).map(p=>`${p.by} ${p.type==='in'?'הגיע':'יצא'} ${wlogShortDate(p.d||'')} ${p.t||''}${p.noGps?' (בלי מיקום)':''}`).join(' · ');
+  const checks = x.closeChecks || {};
+  const sysRows = (x.systems||[]).map(s=>{
+    const done = Object.keys(checks).filter(k=>k.startsWith(s+'|')).length;
+    return `${s}: ${done} בדיקות סומנו`;
+  }).join(' · ');
+  const media = (x.media||[]).filter(m=>m && m.kind!=='video');
+  const tagName = { before:'לפני', after:'אחרי', sysform:'טופס נתונים' };
+  const logs = (typeof wlogs!=='undefined' ? wlogs : []).filter(l=>l && l.date===(x.closedAt||'') && (l.crew||[]).some(c=>c && (c.name===procAssigneeH(kind,x))));
+  showModal(`<div id="procReviewModal" data-kind="${kind}" data-id="${escapeAttr(id)}">
+    <div class="modal-head"><h2>בדיקת עבודה לפני חיוב</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="sc-sum">
+      ${line(kind==='call'?'לקוח / אתר':'משימה', procLabel(kind, x))}${line('סוג עבודה', x.jobType)}${line('מי משלם', x.payer)}${line('הצעה / הזמנה', x.quoteRef)}
+      ${line('בוצע ע״י', (x.closedBy||'') + (x.closedAt?' · '+wlogShortDate(x.closedAt):'') + (x.closedTime?' '+x.closedTime:''))}
+      ${line('מה בוצע', x.report)}${line('כמויות', x.qty)}${line('נוכחות באתר', pres)}
+      ${line('מערכות ובדיקות', sysRows)}${line('הוגדר ציוד', x.sysCfg==='yes'?'כן':x.sysCfg==='no'?'לא':'')}
+      ${line('צילומים', `לפני ${procMediaN(x,'before')}${x.beforeSkip?' (דולג)':''} · אחרי ${procMediaN(x,'after')} · טופס נתונים ${procMediaN(x,'sysform')}`)}
+      ${line('חתימה', x.signId ? 'נחתם' + (x.signName?' ע״י '+x.signName:'') : x.signMsg ? 'אישור בהודעה מ'+(x.signName||'?') : 'אין')}
+      ${line('יומן עבודה מאותו יום', logs.length ? logs.map(l=>'#'+(l.number||'')).join(', ') : 'לא נמצא')}
+      ${line('נשאר פתוח', x.openReason)}
+    </div>
+    <div id="procMedia" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${media.map(m=>`<figure style="margin:0;text-align:center"><img data-mid="${escapeAttr(m.id)}" style="width:92px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer" onclick="window.open(this.src,'_blank')" alt=""><figcaption class="muted" style="font-size:11px">${escapeHtml(tagName[m.tag]||'')}</figcaption></figure>`).join('')}</div>
+    ${procIssuesHtml(kind, x)}
+    ${r.status==='returned' ? `<p class="hint" style="color:var(--red)">הוחזר ע״י ${escapeHtml(r.by||'')}: ${escapeHtml(r.note||'')}</p>` : ''}
+    <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">צ'קליסט קבלה (נספח ג)</b>
+      <div id="procRevChecks" style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${PROC_REVIEW.map(k=>`<label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text)"><input type="checkbox" style="width:auto" value="${escapeAttr(k)}">${escapeHtml(k)}</label>`).join('')}</div>
+    </div>
+    <label class="field"><b>הערה / מה להשלים (חובה בהחזרה)</b><textarea id="procRevNote" rows="2" maxlength="500"></textarea></label>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" onclick="procReviewSubmit('approved')">מאושר - לחשבונות לשליחה</button>
+      <button type="button" class="btn" onclick="procReviewSubmit('returned')">החזרה לטכנאי</button>
+    </div>
+  </div>`);
+  media.forEach(m=>{ wlogLoadMedia(m.id).then(src=>{ const el = document.querySelector(`#procMedia img[data-mid="${CSS.escape(m.id)}"]`); if(el && src) el.src = src; }); });
+}
+function procReviewSubmit(status){
+  const box = document.getElementById('procReviewModal'); if(!box) return;
+  const kind = box.getAttribute('data-kind'), id = box.getAttribute('data-id');
+  const note = ((document.getElementById('procRevNote')||{}).value||'').trim();
+  const checks = Array.from(document.querySelectorAll('#procRevChecks input:checked')).map(i=>i.value);
+  if(status==='approved' && checks.length < PROC_REVIEW.length){ showToast('לאישור צריך לסמן את כל סעיפי הקבלה. חסר משהו? מחזירים לטכנאי'); return; }
+  if(status==='returned' && !note){ showToast('כתבו מה צריך להשלים'); return; }
+  const by = state.currentUser || '';
+  procWrite(kind, id, x=>{ x.review = { status, by, d: todayStr(), t: scNowTime(), note, checks }; })
+    .then(ok=>{
+      closeModal();
+      if(!ok){ showToast('הפריט לא נמצא'); return; }
+      showToast(status==='approved' ? 'אושר. העבודה עוברת לחשבונות לשליחה' : 'הוחזר לטכנאי ומופיע אצלו באפליקציה');
+      if(status==='returned'){
+        const x = procFind(kind, id); const who = x && procAssigneeH(kind, x);
+        const ph = who && (vasAppCache.team||[]).map(m=>typeof m==='string'?{name:m}:m).find(m=>m && m.name===who);
+        if(ph && ph.phone) openNewTab(buildWhatsAppUrl(ph.phone, 'VAS - הוחזר לתיקון\n' + procLabel(kind, x) + '\n' + note));
+      }
+    }).catch(e=>{ console.error('review failed', e); showToast(e && e.code==='permission-denied' ? 'אין הרשאת כתיבה באפליקציית השטח' : 'השמירה נכשלה'); });
+}
+
+/* ---------- תורים לפי הנוהל ---------- */
+function procAllItems(){
+  const d = vasBillData || {};
+  return [...(d.calls||[]).filter(x=>x&&x.id).map(x=>({kind:'call', x})), ...(d.tasks||[]).filter(x=>x&&x.id).map(x=>({kind:'task', x}))];
+}
+function procQueue(name){
+  const tom = dateAddDays(todayStr(), 1);
+  return procAllItems().filter(({kind, x})=>{
+    const fin = procFinalH(kind, x);
+    if(name==='review') return fin && x.proc && !x.billing && ['pending','resubmitted',undefined].includes((x.review||{}).status) && (x.review||{}).status!=='approved';
+    if(name==='returned') return fin && x.proc && !x.billing && (x.review||{}).status==='returned';
+    if(name==='issues') return procOpenIssuesH(x).length>0;
+    if(name==='missing') return kind==='call' && !fin && procIsNew(x) && procMissingFields(x).length>0;
+    if(name==='noack') return !fin && procAssigneeH(kind, x) && !(x.ack && x.ack.by) && (x.schedDate ? (x.schedDate>=todayStr() && x.schedDate<=tom) : procIsNew(x));
+    if(name==='stale') return !fin && bizDaysSince(String(x.created||x.updatedAt||'').slice(0,10)) > 3;
+    return false;
+  });
+}
+const PROC_QUEUES = [['missing','ממתין לפרטים'],['noack','לא אישרו קבלה'],['issues','חריגות'],['review','לבדיקת משרד'],['returned','הוחזרו לטכנאי']];
+function procQueueChips(){
+  return PROC_QUEUES.map(([k,l])=>`<div class="chip ${scFilter===k?'active':''}" onclick="scFilter='${k}';render()">${l} · ${procQueue(k).length}</div>`).join('');
+}
+function procQueueView(name){
+  const rows = procQueue(name);
+  if(!rows.length) return emptyState('אין פריטים בתור הזה', '');
+  const open = (kind,id)=> (name==='review'||name==='returned') ? `openReviewDialog('${kind}','${escapeAttr(id)}')` : kind==='call' ? `openCallDialog('${escapeAttr(id)}')` : `openReviewDialog('${kind}','${escapeAttr(id)}')`;
+  let h = `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr><th>סוג</th><th>לקוח / עבודה</th><th>שלב</th><th>טכנאי</th><th>פרטים</th><th>פעולה</th></tr></thead><tbody>`;
+  rows.forEach(({kind, x})=>{
+    const det = name==='missing' ? 'חסר: ' + procMissingFields(x).join(', ')
+      : name==='issues' ? procOpenIssuesH(x).map(i=>i.kind+': '+i.text).join(' | ')
+      : name==='returned' ? (x.review||{}).note || ''
+      : name==='noack' ? (x.schedDate ? 'מתוכנן ' + wlogShortDate(x.schedDate) : 'בלי תאריך')
+      : (x.report||'');
+    h += `<tr class="rowlink" onclick="${open(kind, x.id)}">
+      <td>${kind==='call'?'קריאה':'משימה'}</td><td><b>${escapeHtml(truncate(procLabel(kind, x), 90))}</b></td>
+      <td>${procStageHtml(kind, x)}</td><td>${escapeHtml(procAssigneeH(kind, x)||'—')}</td>
+      <td>${escapeHtml(truncate(String(det), 120))}</td>
+      <td class="ns-cell"><button type="button" class="btn btn-sm" onclick="event.stopPropagation();${open(kind, x.id)}">${name==='review'?'בדיקה':name==='issues'&&kind==='task'?'פתיחה':'פתיחה'}</button></td></tr>`;
+  });
+  return h + `</tbody></table></div></div>`;
+}
+
+/* ---------- בקרה שבועית לאבישי (נוהל 7 סעיף 6) ---------- */
+function procWeeklyHtml(){
+  const sec = (title, rows, fmt)=>`<h3 style="margin:14px 0 6px">${title} (${rows.length})</h3>` + (rows.length ? `<table style="width:100%;border-collapse:collapse">${rows.map(r=>`<tr><td style="border-bottom:1px solid #ddd;padding:4px 6px">${escapeHtml(procLabel(r.kind, r.x))}</td><td style="border-bottom:1px solid #ddd;padding:4px 6px;white-space:nowrap">${escapeHtml(procAssigneeH(r.kind, r.x)||'')}</td><td style="border-bottom:1px solid #ddd;padding:4px 6px">${escapeHtml(fmt(r))}</td></tr>`).join('')}</table>` : '<div class="muted">אין</div>');
+  return `<div dir="rtl" style="font-family:Arial,sans-serif">
+    <h2 style="margin:0">בקרה שבועית - נוהל עבודה בשטח</h2><div class="muted">${escapeHtml(printFmtDate(todayStr()))}</div>
+    ${sec('קריאות ומשימות פתוחות מעל 3 ימי עבודה', procQueue('stale'), r=>'נפתח ' + wlogShortDate(String(r.x.created||'').slice(0,10)) + ' · ' + procStage(r.kind, r.x).t)}
+    ${sec('הוחזרו לטכנאי', procQueue('returned'), r=>(r.x.review||{}).note||'')}
+    ${sec('חריגות פתוחות', procQueue('issues'), r=>procOpenIssuesH(r.x).map(i=>i.kind).join(', '))}
+    ${sec('ממתינות לבדיקת המשרד', procQueue('review'), r=>'נסגר ' + wlogShortDate(r.x.closedAt||''))}
+    ${sec('ממתין לפרטים', procQueue('missing'), r=>procMissingFields(r.x).join(', '))}
+  </div>`;
+}
+function openProcWeekly(){
+  showModal(`<div><div class="modal-head"><h2>בקרה שבועית</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    ${procWeeklyHtml()}
+    <div class="modal-foot"><button type="button" class="btn btn-primary" onclick="printProcWeekly()">הדפסה</button><button type="button" class="btn" onclick="closeModal()">סגירה</button></div></div>`);
+}
+function printProcWeekly(){
+  const w = window.open('', '_blank'); if(!w){ showToast('הדפדפן חסם חלון חדש'); return; }
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בקרה שבועית</title><style>body{font-family:Arial,sans-serif;font-size:13px;padding:20px}.muted{color:#666}</style></head><body>${procWeeklyHtml()}</body></html>`);
+  w.document.close(); setTimeout(()=>{ try{ w.print(); }catch(e){} }, 300);
+}
+
+function scReadForm(){
+  const f = scReadForm0();
+  f.procF = procReadCallFields();
+  Object.assign(f, { jobType:f.procF.jobType, payer:f.procF.payer, contactName:f.procF.contactName, quoteRef:f.procF.quoteRef, systems:f.procF.systems });
+  return f;
+}
 function scCalls(){ return (vasBillData && vasBillData.calls) || []; }
 function scTeam(){ return (vasAppCache.team||[]).map(m=>typeof m==='string' ? m : (m && m.name)).filter(Boolean); }
 function scOpen(c){ return c && c.status!=='נסגרה'; }
@@ -4023,6 +4320,7 @@ function openCallDialog(id){
       <label class="field"><b>תאריך מתוכנן לביצוע</b><input type="date" id="sc_date" value="${escapeAttr(f.schedDate||'')}"></label>
       <label class="field"><b>טכנאי אחראי</b><select id="sc_tech"><option value="">— לא שובץ —</option>${team.map(n=>`<option value="${escapeAttr(n)}"${f.technician===n?' selected':''}>${escapeHtml(n)}</option>`).join('')}${f.technician && !team.includes(f.technician)?`<option value="${escapeAttr(f.technician)}" selected>${escapeHtml(f.technician)}</option>`:''}</select></label>
     </div>
+    ${procCallFieldsHtml(f)}
     ${eqEditorHtml('sc', eqList(f), 'ציוד נדרש לטכנאי (ברמת הבורג)')}
     <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">עובדים נוספים בצוות</b>
       <div class="sc-crew" id="sc_crew">${team.map(n=>`<label><input type="checkbox" value="${escapeAttr(n)}"${crew.includes(n)?' checked':''}>${escapeHtml(n)}</label>`).join('') || '<span class="muted">אין רשימת צוות מאפליקציית השטח</span>'}</div>
@@ -4035,7 +4333,7 @@ function openCallDialog(id){
   </div>`);
   setTimeout(()=>{ const el = document.getElementById('sc_customer'); if(el && !c) try{ el.focus(); }catch(e){} }, 30);
 }
-function scReadForm(){
+function scReadForm0(){
   const v = id=>((document.getElementById(id)||{}).value||'').trim();
   const tech = v('sc_tech');
   const crew = Array.from(document.querySelectorAll('#sc_crew input:checked')).map(x=>x.value).filter(n=>n && n!==tech);
@@ -4048,6 +4346,7 @@ function submitCallDialog(){
   const id = box.getAttribute('data-id') || '';
   const f = scReadForm();
   if(!f.customer || !f.desc){ showToast('חסרים לקוח או תיאור'); return; }
+  if(!procCanAssign(f)) return;
   if(id){ saveCallEdit(id, f); return; }
   // קריאה חדשה: מסך אישור לפני שהיא עוברת לאפליקציית השטח
   window.__scDraft = f;
@@ -4056,7 +4355,7 @@ function submitCallDialog(){
     <div class="modal-head"><h2>אישור קריאת שירות</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
     <p class="hint" style="margin-top:0">אחרי האישור הקריאה נפתחת באפליקציית השטח${f.technician?` ומופיעה אצל ${escapeHtml(f.technician)}`:''}.</p>
     <div class="sc-sum">
-      ${line('לקוח / אתר', f.customer)}${line('תיאור', f.desc)}${line('פירוט העבודה', f.notes)}${line('טלפון', f.phone)}${line('דחיפות', f.urgency)}
+      ${line('לקוח / אתר', f.customer)}${line('תיאור', f.desc)}${line('פירוט העבודה', f.notes)}${line('איש קשר', f.contactName)}${line('טלפון', f.phone)}${line('דחיפות', f.urgency)}${line('סוג עבודה', f.jobType)}${line('מי משלם', f.payer)}${line('הצעה / הזמנה', f.quoteRef)}${line('מערכות', (f.systems||[]).join(', '))}${procMissingFields(f).length?line('ממתין לפרטים', procMissingFields(f).join(', ')):''}
       ${line('תאריך מתוכנן', f.schedDate ? printFmtDate(f.schedDate) : 'לא נקבע')}${line('טכנאי אחראי', f.technician || 'לא שובץ')}${line('עובדים נוספים', f.crew.join(', '))}${line('ציוד נדרש', f.equip.map(r=>eqQtyText(r)+' '+r.name).join(' · '))}
     </div>
     <div class="modal-foot">
@@ -4077,6 +4376,7 @@ function confirmNewCall(){
     equip: f.equip, equipBy: f.equip.length ? by : '', equipAt: f.equip.length ? todayStr() : '',
     created: todayStr(), createdTime: scNowTime(), createdBy: by, updatedBy: by, updatedAt: todayStr(), source: 'hub',
   };
+  procApplyCallFields(call, f.procF, by);
   scWrite(calls=>{ calls.unshift(call); return true; }).then(()=>{
     window.__scDraft = null;
     closeModal(); showToast('הקריאה נפתחה באפליקציית השטח ✓');
@@ -4094,6 +4394,7 @@ function saveCallEdit(id, f){
     if(idx===-1) return false;
     const c = { ...calls[idx] };
     Object.assign(c, { customer:f.customer, desc:f.desc, notes:f.notes, phone:f.phone, urgency:f.urgency, schedDate:f.schedDate, technician:f.technician, crew:f.crew });
+    procApplyCallFields(c, f.procF, by);
     const eqNew = eqMergeGot(f.equip, c.equip);
     if(JSON.stringify(eqNew)!==JSON.stringify(eqList(c))){ c.equip = eqNew; c.equipBy = by; c.equipAt = todayStr(); }
     let st = f.status || c.status || 'חדשה';
@@ -4139,11 +4440,14 @@ function renderCallsView(){
   let html = `<div class="filterbar">
       <button class="btn btn-sm btn-primary" onclick="openCallDialog()">+ קריאת שירות חדשה</button>
       ${chip('open','פתוחות')}${chip('unassigned','לא שובצו')}${chip('unscheduled','בלי תאריך')}${chip('today','להיום / באיחור')}${chip('closed','סגורות')}
+      ${procQueueChips()}
+      <button class="btn btn-sm" onclick="openProcWeekly()">בקרה שבועית</button>
       <input type="text" class="sc-search" style="margin-inline-start:auto" placeholder="חיפוש לקוח, תקלה, טכנאי…" value="${escapeAttr(scSearch)}" onchange="scSearch=this.value;render()">
     </div>`;
+  if(PROC_QUEUES.some(q=>q[0]===scFilter)) return html + procQueueView(scFilter);
   if(!list.length) return html + emptyState('אין קריאות בסינון הזה', 'אפשר לפתוח קריאה חדשה מהכפתור למעלה.');
   html += `<div class="tablewrap"><div class="tablewrap-scroll"><table><thead><tr>
-    <th>לקוח / אתר</th><th>תיאור</th><th>דחיפות</th><th>סטטוס</th><th>טכנאי / צוות</th><th>תאריך מתוכנן</th><th>נפתחה</th><th>פעולה</th>
+    <th>לקוח / אתר</th><th>תיאור</th><th>דחיפות</th><th>סטטוס</th><th>שלב בנוהל</th><th>טכנאי / צוות</th><th>תאריך מתוכנן</th><th>נפתחה</th><th>פעולה</th>
   </tr></thead><tbody>`;
   list.forEach(c=>{
     const late = scOpen(c) && c.schedDate && c.schedDate < today;
@@ -4153,6 +4457,7 @@ function renderCallsView(){
       <td>${escapeHtml(truncate(String(c.desc||''), 110))}${c.notes?`<br><span class="muted" style="font-size:12px">${escapeHtml(truncate(String(c.notes), 90))}</span>`:''}${eqList(c).length?`<br><span class="muted" style="font-size:12px">ציוד: ${escapeHtml(eqSummaryText(eqList(c)))}</span>`:''}</td>
       <td><span class="sc-urg ${ucls}">${escapeHtml(c.urgency||'רגיל')}</span></td>
       <td><span class="badge b-plain">${escapeHtml(c.status||'')}</span></td>
+      <td>${procStageHtml('call', c)}</td>
       <td>${scCrewText(c) ? escapeHtml(scCrewText(c)) : '<span class="wl-miss">לא שובץ</span>'}</td>
       <td class="wlref-cell">${c.schedDate ? `${escapeHtml(wlogShortDate(c.schedDate))}${late?' <span class="badge b-late">באיחור</span>':''}` : '<span class="muted">לא נקבע</span>'}</td>
       <td class="wlref-cell">${c.created?escapeHtml(wlogShortDate(String(c.created).slice(0,10))):'—'}${c.createdBy?`<br><span class="muted" style="font-size:12px">${escapeHtml(c.createdBy)}</span>`:''}</td>
