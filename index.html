@@ -395,6 +395,24 @@ tr.rowlink:hover td{background:var(--panel2);}
 .po-actions{display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--panel2); border:1px solid var(--line-soft); border-right:3px solid var(--pink); border-radius:9px; padding:10px 12px; margin-bottom:14px;}
 .po-actions .hint{flex-basis:100%; margin:0;}
 .po-actions .po-sent{flex-basis:100%; font-size:12px; color:var(--green); font-weight:600;}
+/* ציוד נדרש לטכנאי */
+.eq-field{display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--text-dim); margin-bottom:12px; min-width:0;}
+.eq-field > b{color:var(--text); font-weight:600;}
+.eq-line{display:grid; grid-template-columns:96px minmax(0,1fr) 64px 76px 32px; gap:6px; align-items:center; margin-bottom:6px; min-width:0;}
+.eq-line input,.eq-line select{padding:7px 8px; min-width:0;}
+.eq-line-head{font-size:11px; color:var(--text-faint); margin-bottom:2px;}
+.eq-line .eq-del{padding:4px 6px; justify-content:center;}
+.eq-view{border:1px solid var(--line); border-radius:10px; background:var(--panel2); padding:10px 12px; margin-bottom:14px;}
+.eq-view-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;}
+.eq-view-head b{font-size:12.5px;}
+.eq-view-head .btn{margin-inline-start:auto;}
+.eq-view table{width:100%; border-collapse:collapse; font-size:12.5px;}
+.eq-view td{padding:5px 4px; border-top:1px solid var(--line); text-align:right;}
+.eq-view td.eq-q{white-space:nowrap; width:1%; font-weight:600;}
+.eq-view td.eq-sku{color:var(--text-faint); direction:ltr; text-align:left; width:1%; white-space:nowrap;}
+.eq-view tr.got td{color:var(--text-faint); text-decoration:line-through;}
+.eq-view td.eq-st{width:1%; white-space:nowrap; text-decoration:none!important; color:var(--green); font-size:11.5px;}
+@media (max-width:640px){ .eq-line{grid-template-columns:minmax(0,1fr) 58px 70px 32px;} .eq-line .eq-sku{grid-column:1/-2; order:5;} .eq-line-head{display:none;} }
 .po-lines-field{display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--text-dim); margin-bottom:12px; min-width:0;}
 .po-lines-field > b{color:var(--text); font-weight:600;}
 .po-line{display:grid; grid-template-columns:78px minmax(0,1fr) 58px 56px 78px 32px; gap:6px; align-items:center; margin-bottom:6px; min-width:0;}
@@ -2198,7 +2216,10 @@ async function pushTaskToVasAppTx(it, mode, projectId, newProjectName){
       billing: null,
       media: [],
       upsell: '',
-      upsellType: ''
+      upsellType: '',
+      equip: eqList(it),
+      equipBy: eqList(it).length ? (state.currentUser || '') : '',
+      equipAt: eqList(it).length ? todayStr() : ''
     };
     tasks.push(newTask);
     tx.update(docRef, { projects, tasks });
@@ -3798,6 +3819,149 @@ function attSnooze(type, min){
 setInterval(()=>{ try{ attStart(); attCheckRemind(); }catch(e){} }, 60000);
 
 
+
+/* ============================= ציוד נדרש לטכנאי (equip) =============================
+   רשימת ציוד "ברמת הבורג" לכל קריאת שירות ולכל משימה שיוצאת לשטח.
+   מבנה שורה: {id, sku, name, qty, unit, got, gotBy} - זהה לאפליקציית השטח (שדה equip על המשימה/הקריאה ב-vas/punch).
+   - קריאות שירות ומשימות שכבר נשלחו לאפליקציה: הרשימה נשמרת ישירות שם (טרנזקציה על הפריט הבודד), ושני הצדדים עורכים אותה.
+   - משימה שעוד לא נשלחה: הרשימה נשמרת על הפריט במרכז המשימות ועוברת יחד איתו בשליחה לאפליקציה.
+   got = הטכנאי סימן באפליקציה שהפריט הועמס; עריכה מהמשרד לא מאפסת סימון קיים. */
+function eqUnits(){ return ['יח׳','מטר','גליל','קרטון','חבילה','זוג','סט','ק״ג','ליטר']; }
+function eqNewId(){ return 'e' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function eqList(x){ return Array.isArray(x && x.equip) ? x.equip.filter(r=>r && r.name) : []; }
+function eqQtyText(r){ return (r.qty!==undefined && r.qty!==null && r.qty!=='' ? r.qty : '1') + ' ' + (r.unit||'יח׳'); }
+function eqKnownNames(){
+  const set = new Set();
+  const d = vasBillData || {};
+  [].concat(d.tasks||[], d.calls||[], state.items||[]).forEach(x=>eqList(x).forEach(r=>set.add(r.name)));
+  return Array.from(set).sort((a,b)=>a.localeCompare(b,'he')).slice(0,500);
+}
+function eqLineHtml(r){
+  const unit = r.unit || 'יח׳', units = eqUnits();
+  return `<div class="eq-line" data-id="${escapeAttr(r.id||'')}">
+    <input type="text" class="eq-sku" maxlength="60" dir="ltr" placeholder="מק״ט / דגם" aria-label="מק״ט" value="${escapeAttr(r.sku||'')}">
+    <input type="text" class="eq-name" maxlength="200" list="eqNameList" placeholder="פריט - למשל: בורג 4x40, כבל CAT6" aria-label="פריט" value="${escapeAttr(r.name||'')}">
+    <input type="number" class="eq-qty" min="0" step="any" aria-label="כמות" value="${escapeAttr(r.qty===undefined||r.qty===null?'1':r.qty)}">
+    <select class="eq-unit" aria-label="יחידה">${units.concat(units.includes(unit)?[]:[unit]).map(u=>`<option${u===unit?' selected':''}>${escapeHtml(u)}</option>`).join('')}</select>
+    <button type="button" class="btn btn-sm btn-ghost eq-del" title="הסרת שורה" aria-label="הסרת שורה" onclick="eqRemoveLine(this)">✕</button>
+  </div>`;
+}
+function eqEditorHtml(prefix, rows, title){
+  const list = rows && rows.length ? rows : [{}];
+  return `<div class="eq-field">
+    <b>${escapeHtml(title || 'ציוד נדרש לטכנאי')}</b>
+    <div class="eq-line eq-line-head" aria-hidden="true"><span>מק״ט</span><span>פריט *</span><span>כמות</span><span>יחידה</span><span></span></div>
+    <div id="${prefix}_eq_rows">${list.map(eqLineHtml).join('')}</div>
+    <datalist id="eqNameList">${eqKnownNames().map(n=>`<option value="${escapeAttr(n)}">`).join('')}</datalist>
+    <div><button type="button" class="btn btn-sm" onclick="eqAddLine('${prefix}')">+ הוספת פריט</button>
+      <span class="muted" style="margin-inline-start:8px">כל מה שצריך להעמיס: ציוד, כבילה, צנרת, ברגים ודיבלים</span></div>
+  </div>`;
+}
+function eqAddLine(prefix){
+  const box = document.getElementById(prefix + '_eq_rows'); if(!box) return;
+  box.insertAdjacentHTML('beforeend', eqLineHtml({}));
+  const n = box.querySelectorAll('.eq-name'); if(n.length) try{ n[n.length-1].focus(); }catch(e){}
+}
+function eqRemoveLine(btn){
+  const row = btn.closest('.eq-line'); if(!row) return;
+  const box = row.parentElement; row.remove();
+  if(box && !box.querySelector('.eq-line')) box.insertAdjacentHTML('beforeend', eqLineHtml({}));
+}
+/* reads the editor; `prev` = the current rows, so a technician's "got" mark survives an office edit */
+function eqReadRows(prefix, prev){
+  const out = [], old = Array.isArray(prev) ? prev : [];
+  document.querySelectorAll('#' + prefix + '_eq_rows .eq-line').forEach(el=>{
+    const name = el.querySelector('.eq-name').value.trim(); if(!name) return;
+    const q = el.querySelector('.eq-qty').value.trim();
+    const id = el.getAttribute('data-id') || eqNewId();
+    const p = old.find(o=>o && o.id===id);
+    out.push({ id, sku: el.querySelector('.eq-sku').value.trim(), name, qty: q===''?'1':q, unit: el.querySelector('.eq-unit').value || 'יח׳',
+      got: p ? !!p.got : false, gotBy: p ? (p.gotBy||'') : '' });
+  });
+  return out;
+}
+/* merges freshly-edited rows with what is on the server right now (keeps got marks made meanwhile) */
+function eqMergeGot(rows, serverRows){
+  const srv = Array.isArray(serverRows) ? serverRows : [];
+  return rows.map(r=>{ const p = srv.find(o=>o && o.id===r.id); return p ? { ...r, got: !!p.got, gotBy: p.gotBy||'' } : r; });
+}
+function eqSummaryText(rows){
+  if(!rows.length) return 'לא הוגדר ציוד';
+  const got = rows.filter(r=>r.got).length;
+  return `${rows.length} פריטים${got?` · הועמסו ${got}/${rows.length}`:''}`;
+}
+/* ---------- משימות במרכז המשימות ---------- */
+function hubEquipLinked(it){ return !!(it && it.vasAppTaskId); }
+function hubEquipRows(it){
+  if(hubEquipLinked(it)){ const t = (vasAppCache.tasksById||{})[it.vasAppTaskId]; return eqList(t); }
+  return eqList(it);
+}
+function equipDetailHtml(it){
+  if(!it || it.type!=='task') return '';
+  const rows = hubEquipRows(it);
+  const linked = hubEquipLinked(it);
+  const canEdit = linked ? vasAppCanUse() : true;
+  if(!rows.length && !canEdit) return '';
+  return `<div class="eq-view">
+    <div class="eq-view-head"><b>ציוד נדרש לטכנאי</b><span class="muted">${escapeHtml(eqSummaryText(rows))}${linked?' · מסונכרן עם אפליקציית השטח':''}</span>
+      ${canEdit?`<button type="button" class="btn btn-sm" onclick="openHubEquipDialog('${it.id}')">${rows.length?'עריכת הרשימה':'+ הוספת ציוד'}</button>`:''}</div>
+    ${rows.length?`<table>${rows.map(r=>`<tr class="${r.got?'got':''}"><td class="eq-q">${escapeHtml(eqQtyText(r))}</td><td>${escapeHtml(r.name)}</td><td class="eq-sku">${escapeHtml(r.sku||'')}</td><td class="eq-st">${r.got?`הועמס${r.gotBy?' · '+escapeHtml(r.gotBy):''}`:''}</td></tr>`).join('')}</table>`:''}
+  </div>`;
+}
+function openHubEquipDialog(id){
+  const it = state.items.find(i=>i.id===id); if(!it) return;
+  if(hubEquipLinked(it) && !vasAppCanUse()){ showToast('צריך חיבור לאפליקציית השטח כדי לערוך את הציוד'); return; }
+  currentDetailItemId = null; // שהרענון החי של אפליקציית השטח לא יצייר את הפרטים מעל העורך
+  showModal(`<div id="eqModal" data-id="${escapeAttr(id)}">
+    <div class="modal-head"><h2>ציוד נדרש · ${escapeHtml(truncate(String(it.title||''), 60))}</h2><button class="modal-close" onclick="closeHubEquipDialog('${it.id}')">✕</button></div>
+    ${eqEditorHtml('he', hubEquipRows(it))}
+    ${hubEquipLinked(it)?'<div class="hint">הרשימה נשמרת ישירות במשימה באפליקציית השטח, והטכנאי רואה אותה מיד.</div>':'<div class="hint">הרשימה תעבור לאפליקציית השטח יחד עם המשימה כשהיא תישלח.</div>'}
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="heSaveBtn" onclick="saveHubEquip('${it.id}')">שמירה</button>
+      <button type="button" class="btn" onclick="closeHubEquipDialog('${it.id}')">חזרה</button>
+    </div>
+  </div>`);
+}
+function closeHubEquipDialog(id){
+  const it = state.items.find(i=>i.id===id);
+  if(it){ currentDetailItemId = id; showModal(detailHtml(it)); } else closeModal();
+}
+function saveHubEquip(id){
+  const it = state.items.find(i=>i.id===id); if(!it) return;
+  const rows = eqReadRows('he', hubEquipRows(it));
+  const btn = document.getElementById('heSaveBtn'); if(btn){ btn.disabled = true; btn.textContent = 'שומר…'; }
+  const by = state.currentUser || '';
+  if(hubEquipLinked(it)){
+    const { db, doc, runTransaction } = window.__vasapp;
+    const ref = doc(db, 'vas', 'punch');
+    runTransaction(db, async tx=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists()) throw new Error('vas/punch doc missing');
+      const tasks = ((snap.data()||{}).tasks || []).slice();
+      const idx = tasks.findIndex(t=>t && t.id===it.vasAppTaskId);
+      if(idx===-1) return false;
+      const t = { ...tasks[idx] };
+      t.equip = eqMergeGot(rows, t.equip); t.equipBy = by; t.equipAt = todayStr();
+      t.updatedBy = by; t.updatedAt = todayStr();
+      tasks[idx] = t;
+      tx.update(ref, { tasks });
+      return true;
+    }).then(ok=>{
+      if(ok){ addLog(it, `רשימת הציוד עודכנה (${rows.length} פריטים)`); writeItemPatch(it.id, { log: it.log }); showToast('הציוד עודכן באפליקציית השטח ✓'); }
+      else showToast('המשימה כבר לא קיימת באפליקציית השטח');
+      closeHubEquipDialog(id);
+    }).catch(e=>{
+      console.error('equip write to vas-app failed', e);
+      if(btn){ btn.disabled = false; btn.textContent = 'שמירה'; }
+      showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'השמירה נכשלה - נסו שוב');
+    });
+    return;
+  }
+  it.equip = rows;
+  addLog(it, `רשימת הציוד עודכנה (${rows.length} פריטים)`);
+  writeItemPatch(it.id, { equip: rows, log: it.log }).then(()=>{ showToast('רשימת הציוד נשמרה ✓'); closeHubEquipDialog(id); });
+}
+
 /* ============================= קריאות שירות (מהמשרד → אפליקציית השטח) =============================
    הקריאות עצמן חיות באפליקציית השטח (vas/punch → calls). כאן רואים אותן חי (אותו snapshot של vasBillData),
    פותחים קריאה חדשה, ומעדכנים פירוט / תאריך מתוכנן / שיבוץ. כל כתיבה היא טרנזקציה שמעדכנת רק את הקריאה
@@ -3859,6 +4023,7 @@ function openCallDialog(id){
       <label class="field"><b>תאריך מתוכנן לביצוע</b><input type="date" id="sc_date" value="${escapeAttr(f.schedDate||'')}"></label>
       <label class="field"><b>טכנאי אחראי</b><select id="sc_tech"><option value="">— לא שובץ —</option>${team.map(n=>`<option value="${escapeAttr(n)}"${f.technician===n?' selected':''}>${escapeHtml(n)}</option>`).join('')}${f.technician && !team.includes(f.technician)?`<option value="${escapeAttr(f.technician)}" selected>${escapeHtml(f.technician)}</option>`:''}</select></label>
     </div>
+    ${eqEditorHtml('sc', eqList(f), 'ציוד נדרש לטכנאי (ברמת הבורג)')}
     <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">עובדים נוספים בצוות</b>
       <div class="sc-crew" id="sc_crew">${team.map(n=>`<label><input type="checkbox" value="${escapeAttr(n)}"${crew.includes(n)?' checked':''}>${escapeHtml(n)}</label>`).join('') || '<span class="muted">אין רשימת צוות מאפליקציית השטח</span>'}</div>
     </div>
@@ -3875,7 +4040,8 @@ function scReadForm(){
   const tech = v('sc_tech');
   const crew = Array.from(document.querySelectorAll('#sc_crew input:checked')).map(x=>x.value).filter(n=>n && n!==tech);
   return { customer:v('sc_customer'), desc:v('sc_desc'), notes:v('sc_notes'), phone:v('sc_phone'), urgency:v('sc_urg')||'רגיל',
-    schedDate:v('sc_date'), technician:tech, crew, status: document.getElementById('sc_status') ? v('sc_status') : '' };
+    schedDate:v('sc_date'), technician:tech, crew, status: document.getElementById('sc_status') ? v('sc_status') : '',
+    equip: eqReadRows('sc', (()=>{ const b = document.getElementById('callModal'); const cid = b && b.getAttribute('data-id'); const cur = cid ? scCalls().find(x=>x.id===cid) : null; return eqList(cur); })()) };
 }
 function submitCallDialog(){
   const box = document.getElementById('callModal'); if(!box) return;
@@ -3891,7 +4057,7 @@ function submitCallDialog(){
     <p class="hint" style="margin-top:0">אחרי האישור הקריאה נפתחת באפליקציית השטח${f.technician?` ומופיעה אצל ${escapeHtml(f.technician)}`:''}.</p>
     <div class="sc-sum">
       ${line('לקוח / אתר', f.customer)}${line('תיאור', f.desc)}${line('פירוט העבודה', f.notes)}${line('טלפון', f.phone)}${line('דחיפות', f.urgency)}
-      ${line('תאריך מתוכנן', f.schedDate ? printFmtDate(f.schedDate) : 'לא נקבע')}${line('טכנאי אחראי', f.technician || 'לא שובץ')}${line('עובדים נוספים', f.crew.join(', '))}
+      ${line('תאריך מתוכנן', f.schedDate ? printFmtDate(f.schedDate) : 'לא נקבע')}${line('טכנאי אחראי', f.technician || 'לא שובץ')}${line('עובדים נוספים', f.crew.join(', '))}${line('ציוד נדרש', f.equip.map(r=>eqQtyText(r)+' '+r.name).join(' · '))}
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-primary" id="scConfirmBtn" onclick="confirmNewCall()">אישור ושליחה לאפליקציה</button>
@@ -3908,6 +4074,7 @@ function confirmNewCall(){
     id: 'hc' + Date.now().toString(36) + Math.random().toString(36).slice(2,7),
     customer: f.customer, desc: f.desc, phone: f.phone, technician: f.technician, crew: f.crew,
     urgency: f.urgency, status: f.technician ? 'שובצה' : 'חדשה', notes: f.notes, schedDate: f.schedDate,
+    equip: f.equip, equipBy: f.equip.length ? by : '', equipAt: f.equip.length ? todayStr() : '',
     created: todayStr(), createdTime: scNowTime(), createdBy: by, updatedBy: by, updatedAt: todayStr(), source: 'hub',
   };
   scWrite(calls=>{ calls.unshift(call); return true; }).then(()=>{
@@ -3927,6 +4094,8 @@ function saveCallEdit(id, f){
     if(idx===-1) return false;
     const c = { ...calls[idx] };
     Object.assign(c, { customer:f.customer, desc:f.desc, notes:f.notes, phone:f.phone, urgency:f.urgency, schedDate:f.schedDate, technician:f.technician, crew:f.crew });
+    const eqNew = eqMergeGot(f.equip, c.equip);
+    if(JSON.stringify(eqNew)!==JSON.stringify(eqList(c))){ c.equip = eqNew; c.equipBy = by; c.equipAt = todayStr(); }
     let st = f.status || c.status || 'חדשה';
     if(st==='חדשה' && f.technician) st = 'שובצה'; // שובץ טכנאי → הקריאה כבר לא "חדשה"
     c.status = st;
@@ -3981,7 +4150,7 @@ function renderCallsView(){
     const ucls = c.urgency==='דחוף' ? 'u-hot' : c.urgency==='גבוה' ? 'u-high' : '';
     html += `<tr class="rowlink" data-id="${escapeAttr(c.id)}" onclick="openCallDialog('${escapeAttr(c.id)}')">
       <td><b>${escapeHtml(c.customer||'—')}</b>${c.phone?`<br><span class="muted ltr">${escapeHtml(c.phone)}</span>`:''}</td>
-      <td>${escapeHtml(truncate(String(c.desc||''), 110))}${c.notes?`<br><span class="muted" style="font-size:12px">${escapeHtml(truncate(String(c.notes), 90))}</span>`:''}</td>
+      <td>${escapeHtml(truncate(String(c.desc||''), 110))}${c.notes?`<br><span class="muted" style="font-size:12px">${escapeHtml(truncate(String(c.notes), 90))}</span>`:''}${eqList(c).length?`<br><span class="muted" style="font-size:12px">ציוד: ${escapeHtml(eqSummaryText(eqList(c)))}</span>`:''}</td>
       <td><span class="sc-urg ${ucls}">${escapeHtml(c.urgency||'רגיל')}</span></td>
       <td><span class="badge b-plain">${escapeHtml(c.status||'')}</span></td>
       <td>${scCrewText(c) ? escapeHtml(scCrewText(c)) : '<span class="wl-miss">לא שובץ</span>'}</td>
@@ -8224,6 +8393,7 @@ function detailHtml(it){
     ${it.type==='purchase' && (it.status==='todo'||it.status==='doing') ? `<div style="margin:-6px 0 12px">${countdownHtml(it.dueDate)}</div>` : ''}
 
     ${vasAppPushSectionHtml(it)}
+    ${equipDetailHtml(it)}
 
     <b style="font-size:12.5px">סטטוס טיפול</b>
     <div class="status-btns" style="margin-top:6px">

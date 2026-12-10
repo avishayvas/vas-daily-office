@@ -1,5 +1,5 @@
 // מרכז המשימות — Service Worker: רשת קודם (עדכונים מופיעים מיד), עותק אחרון רק אם אין קליטה
-const CACHE = 'vas-hub-v8';
+const CACHE = 'vas-hub-v9';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
