@@ -3233,9 +3233,10 @@ function schNameKey(n){ return String(n||'').replace(/["'׳״.]/g,'').trim().spl
 function schFindWorker(workers, name){
   if(!name) return null;
   const full = String(name).trim();
-  const exact = workers.find(w=>w.name===full); if(exact) return exact;
+  const norm = x=>String(x||'').replace(/["'׳״.\-]/g,' ').replace(/\s+/g,' ').trim();
+  const exact = workers.find(w=>norm(w.name)===norm(full) || (w.aliases||[]).some(a=>norm(a)===norm(full))); if(exact) return exact;
   const k = schNameKey(full); if(!k) return null;
-  const byFirst = workers.filter(w=>schNameKey(w.name)===k);
+  const byFirst = workers.filter(w=>!w.archived && schNameKey(w.name)===k);
   return byFirst.length===1 ? byFirst[0] : null;   // שם פרטי משותף לכמה עובדים - לא מנחשים
 }
 /* מה צריך להיות בלו"ז, לפי שלושת המקורות */
@@ -3302,7 +3303,11 @@ function schedCompute(server){
     const wantIds = new Set();
     src.people.forEach(name=>{
       let w = schFindWorker(workers, name);
-      if(!w){ w = { id:'w_'+Math.random().toString(36).slice(2,10), name, role:'employee', title:'', phone:'' }; workers.push(w); }
+      if(!w){
+        const k = schNameKey(name);
+        if(workers.some(x=>schNameKey(x.name)===k)) return;   // שם פרטי משותף לכמה עובדים: לא יוצרים כפילות, מחכים לכינוי בלו"ז
+        w = { id:'w_'+Math.random().toString(36).slice(2,10), name, role:'employee', title:'', phone:'' }; workers.push(w);
+      }
       wantIds.add(w.id);
       const jid = 'lnk_' + src.key.replace(/[^\w]/g,'_') + '_' + w.id;
       const have = ex.find(e=>e.j.workerId===w.id);
