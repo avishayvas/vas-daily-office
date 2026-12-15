@@ -1,37 +1,26 @@
-// ===== הודעות (hub_chat) - להדביק בתוך הבלוק:
-// service cloud.firestore { match /databases/{database}/documents { ... } }
-// בפרויקט vas--system, ליד שאר כללי ה-hub_ (לפני הסוגריים הסוגרים)
+// ===== הודעות (hub_chat) - מותקן בכללי הפרויקט vas--system, בתוך בלוק hub_ (לפני "סוף: בלוק hub_")
+// משתמש בפונקציות העזר הקיימות hubActive / hubEmail / hubRole
 
+    // ---- hub_chat: הודעות בין חברי הצוות (פרטיות או לכל הצוות). אין מחיקה ----
+    // מנהל רואה גם שאלות שצמודות לפריט (onItem) בין אחרים - לדוח 18:00
     match /hub_chat/{msgId} {
-      function chatMe() { return request.auth.token.email.lower(); }
-      function chatActive() {
-        return request.auth != null
-          && exists(/databases/$(database)/documents/hub_team/$(chatMe()))
-          && get(/databases/$(database)/documents/hub_team/$(chatMe())).data.active == true;
-      }
-      function chatMine(d) { return d.to == 'all' || chatMe() in d.parts; }
-
-      allow read: if chatActive() && chatMine(resource.data);
-
-      allow create: if chatActive()
-        && request.resource.data.keys().hasOnly(['from','fromName','to','parts','text','at','atMs','readBy','itemId','itemTitle'])
-        && request.resource.data.from == chatMe()
+      function chatMine(d) { return d.to == 'all' || hubEmail() in d.parts; }
+      allow read: if hubActive() && (chatMine(resource.data) || (hubRole(['manager']) && resource.data.onItem == true));
+      allow create: if hubActive()
+        && request.resource.data.keys().hasOnly(['from','fromName','to','parts','text','at','atMs','readBy','itemId','itemTitle','onItem'])
+        && (!('onItem' in request.resource.data) || (request.resource.data.onItem == true && 'itemId' in request.resource.data))
+        && request.resource.data.from == hubEmail()
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 2000
-        && request.resource.data.readBy == [chatMe()]
+        && request.resource.data.readBy == [hubEmail()]
         && request.resource.data.at == request.time
-        && (
-          (request.resource.data.to == 'all' && request.resource.data.parts == [chatMe()])
+        && ((request.resource.data.to == 'all' && request.resource.data.parts == [hubEmail()])
           || (request.resource.data.to != 'all'
-              && request.resource.data.parts == [chatMe(), request.resource.data.to]
-              && exists(/databases/$(database)/documents/hub_team/$(request.resource.data.to)))
-        );
-
-      // רק סימון "נקרא" - מוסיף את עצמך לרשימה, בלי לשנות שום דבר אחר
-      allow update: if chatActive() && chatMine(resource.data)
+            && request.resource.data.parts == [hubEmail(), request.resource.data.to]
+            && exists(/databases/$(database)/documents/hub_team/$(request.resource.data.to))));
+      allow update: if hubActive() && chatMine(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
-        && request.resource.data.readBy.toSet().difference(resource.data.readBy.toSet()).hasOnly([chatMe()]);
-
+        && request.resource.data.readBy.toSet().difference(resource.data.readBy.toSet()).hasOnly([hubEmail()]);
       allow delete: if false;
     }

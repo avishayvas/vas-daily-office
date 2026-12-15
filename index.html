@@ -3550,10 +3550,13 @@ window.vasDigest = function(){
   const feed = fieldFeedItems(today);
   html += h2(`מהשטח היום (${feed.length})`);
   html += table(['סוג','איפה','מה','מי','סטטוס'], feed.map(x=>[x.kind, E(x.where||''), E(String(x.what||'').slice(0,90)), E(x.who||''), E(x.status||'')]));
+  const unans = (typeof chatUnanswered==='function') ? chatUnanswered() : [];
+  html += h2(`שאלות שלא נענו (${unans.length})`);
+  html += table(['מי שאל','את מי','שאלה','לפני'], unans.map(x=>[E(x.from), E(x.to), (x.item?`<span style="color:#64748b">[${E(x.item)}]</span> `:'')+E(x.text.slice(0,140)), x.hours<24?`${x.hours} שעות`:`${Math.floor(x.hours/24)} ימים`]));
   html += `<div style="margin-top:22px;font-size:13px"><a href="${HUB_PUBLIC_URL}">פתיחת מרכז המשימות</a></div></div>`;
-  textLines.push(`דורש התערבות: ${iv.length}`, `מהשטח היום: ${feed.length}`);
+  textLines.push(`דורש התערבות: ${iv.length}`, `מהשטח היום: ${feed.length}`, `שאלות שלא נענו: ${unans.length}`);
   return { subject: `סיכום יום ${new Date().toLocaleDateString('he-IL')} - ${iv.length} דורשים התערבות`, html, text: textLines.join('\n'),
-    ready: !!(state.items.length && vasBillData && wlogLoaded) };
+    ready: !!(state.items.length && vasBillData && wlogLoaded && (chatDenied || chatBaselined.d)) };
 };
 
 /* ---- בדיקת השבוע הבא (נקרא על ידי סוכן הלו"ז של יום חמישי) ---- */
@@ -9376,7 +9379,7 @@ if(window.__vasapp && vasAppReadyUser) startVasAppSync();
 const CHAT_COLL = 'hub_chat';
 const CHAT_ALL = 'all';
 let chatUnsubs = [];
-let chatDirect = {}, chatGroup = {};
+let chatDirect = {}, chatGroup = {}, chatWatch = {}; // chatWatch: manager oversight of item-linked questions between others (not shown in his inbox)
 let chatBaselined = { d:false, g:false };
 let chatConv = null;          // open conversation: CHAT_ALL | email | null (list)
 let chatPendingRef = null;    // {id,title} attached to the next message
@@ -9406,7 +9409,7 @@ function chatStart(){
   if(chatUnsubs.length || !window.__hub || !state.currentUserId) return;
   const { db, collection, onSnapshot, query, where } = window.__hub;
   const me = chatMe();
-  chatDirect = {}; chatGroup = {}; chatBaselined = { d:false, g:false }; chatDenied = false;
+  chatDirect = {}; chatGroup = {}; chatWatch = {}; chatBaselined = { d:false, g:false }; chatDenied = false;
   const handle = (bucketName, store) => snap => {
     const first = !chatBaselined[bucketName];
     const fresh = [];
@@ -9426,10 +9429,15 @@ function chatStart(){
   };
   chatUnsubs.push(onSnapshot(query(collection(db, CHAT_COLL), where('parts','array-contains', me)), handle('d', chatDirect), onErr));
   chatUnsubs.push(onSnapshot(query(collection(db, CHAT_COLL), where('to','==', CHAT_ALL)), handle('g', chatGroup), onErr));
+  if(state.currentUserRole==='manager'){
+    chatUnsubs.push(onSnapshot(query(collection(db, CHAT_COLL), where('onItem','==', true)), snap=>{
+      snap.docChanges().forEach(ch=>{ if(ch.type==='removed') delete chatWatch[ch.doc.id]; else chatWatch[ch.doc.id] = { id:ch.doc.id, ...ch.doc.data() }; });
+    }, err=>console.error('hub_chat watch error', err)));
+  }
 }
 function chatStop(){
   chatUnsubs.forEach(fn=>{ try{ fn(); }catch(e){} });
-  chatUnsubs = []; chatDirect = {}; chatGroup = {}; chatConv = null; chatPendingRef = null;
+  chatUnsubs = []; chatDirect = {}; chatGroup = {}; chatWatch = {}; chatConv = null; chatPendingRef = null;
   const d = document.getElementById('chatDrawer'); if(d){ d.classList.remove('open'); d.innerHTML=''; }
   chatUpdateBadge();
 }
@@ -9574,7 +9582,7 @@ async function chatSend(){
     parts: to===CHAT_ALL ? [me] : [me, to],
     text, at: serverTimestamp(), atMs: Date.now(), readBy: [me]
   };
-  if(chatPendingRef){ msg.itemId = chatPendingRef.id; msg.itemTitle = String(chatPendingRef.title||'').slice(0,200); }
+  if(chatPendingRef){ msg.itemId = chatPendingRef.id; msg.itemTitle = String(chatPendingRef.title||'').slice(0,200); msg.onItem = true; }
   const btn = document.getElementById('chatSendBtn'); if(btn) btn.disabled = true;
   try{
     await setDoc(doc(collection(db, CHAT_COLL)), msg);
@@ -9613,6 +9621,27 @@ function chatOpenItem(id){
   const it = (state.items||[]).find(i=>i.id===id);
   if(!it){ showToast('הפריט לא זמין לך (נסגר, נמחק או לא משויך אליך)'); return; }
   openDetail(id);
+}
+
+/* Unanswered direct questions for the 18:00 digest: per pair of people, the last message is older than
+   CHAT_STALE_H hours and the other side has not written since. Window: last 14 days. The manager sees
+   his own conversations + item-linked questions between others (rules: onItem == true). */
+const CHAT_STALE_H = 3;
+function chatUnanswered(){
+  const now = Date.now(), byId = {};
+  Object.values(chatDirect).concat(Object.values(chatWatch)).forEach(m=>{ if(m && m.to!==CHAT_ALL) byId[m.id] = m; });
+  const pairs = {};
+  Object.values(byId).forEach(m=>{ const k = [m.from, m.to].sort().join('|'); (pairs[k] = pairs[k] || []).push(m); });
+  const out = [];
+  Object.values(pairs).forEach(list=>{
+    list.sort((a,b)=>(a.atMs||0)-(b.atMs||0));
+    const last = list[list.length-1];
+    const age = now - (last.atMs||0);
+    if(age < CHAT_STALE_H*3600000 || age > 14*86400000) return;
+    if(!/[?؟]/.test(String(last.text||'')) && !last.onItem) return; // a question ("?") or an item-linked ask - not a plain reply like "עניתי"
+    out.push({ from: last.fromName || chatNameOf(last.from), to: chatNameOf(last.to), text: String(last.text||''), item: last.itemTitle||'', hours: Math.floor(age/3600000) });
+  });
+  return out.sort((a,b)=>b.hours-a.hours);
 }
 
 /* "שאלה על הפריט" in the detail modal: opens the conversation with the other side of the item
