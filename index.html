@@ -2757,7 +2757,32 @@ function wlogDayLabel(day){
 function wlogSetDay(day){
   if(!day) return;
   if(day > todayStr()) day = todayStr();
-  wlogDay = day; wlogAllPending = false; render();
+  wlogDay = day; wlogAllPending = false; wlogRange = null; render();
+}
+/* טווח תאריכים: null = יום אחד (wlogDay). אחרת { kind:'week'|'month'|'custom', from, to } */
+let wlogRange = null;
+function wlogSetRange(kind){
+  const t = todayStr(), d = new Date(t+'T12:00:00');
+  if(kind==='day'){ wlogRange = null; }
+  else if(kind==='week') wlogRange = { kind, from: wlogShiftDay(t, -d.getDay()), to: t };
+  else if(kind==='month') wlogRange = { kind, from: t.slice(0,8)+'01', to: t };
+  else wlogRange = { kind:'custom', from: (wlogRange&&wlogRange.from) || wlogShiftDay(t,-6), to: (wlogRange&&wlogRange.to) || t };
+  wlogAllPending = false; render();
+}
+function wlogSetRangeEdge(edge, v){
+  if(!v) return;
+  const t = todayStr(); if(v > t) v = t;
+  const r = wlogRange ? { ...wlogRange } : { from:t, to:t };
+  r.kind = 'custom'; r[edge] = v;
+  if(r.from > r.to){ if(edge==='from') r.to = r.from; else r.from = r.to; }
+  wlogRange = r; wlogAllPending = false; render();
+}
+function wlogInView(l){ return wlogRange ? (l.date>=wlogRange.from && l.date<=wlogRange.to) : l.date===wlogDay; }
+function wlogViewLabel(){
+  if(!wlogRange) return wlogDayLabel(wlogDay);
+  const f = d=>new Date(d+'T12:00:00').toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'2-digit'});
+  const name = wlogRange.kind==='week' ? 'השבוע' : wlogRange.kind==='month' ? 'החודש' : 'טווח';
+  return `${name}: ${f(wlogRange.from)} עד ${f(wlogRange.to)}`;
 }
 function wlogSiteName(l){
   if(l.site && l.site.name) return l.site.name;
@@ -3020,27 +3045,38 @@ function renderWorklogsDayView(){
     const wd = new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'});
     return `<div class="chip ${d===wlogDay?'active':''} ${n?'':'wl-empty'}" onclick="wlogSetDay('${d}')">${wd} ${d.slice(8)}.${d.slice(5,7)} · ${n}</div>`;
   }).join('');
-  const dayAll = wlogs.filter(l=>l.date===wlogDay && wlogTechOk(l));
+  const dayAll = wlogs.filter(l=>wlogInView(l) && wlogTechOk(l));
   const pendAll = wlogs.filter(l=>wlogStatus(l)==='pending' && wlogTechOk(l));
   const list = (wlogAllPending ? pendAll.slice().sort((a,b)=>b.date.localeCompare(a.date)) : dayAll.filter(l=>wlogFilter==='all' || wlogStatus(l)===wlogFilter))
-    .sort((a,b)=>wlogAllPending ? 0 : (a.number||0)-(b.number||0));
+    .sort((a,b)=>wlogAllPending ? 0 : (wlogRange ? (a.date.localeCompare(b.date) || (a.number||0)-(b.number||0)) : (a.number||0)-(b.number||0)));
   const cnt = st=>dayAll.filter(l=>wlogStatus(l)===st).length;
   const fchip = (k,label)=>`<div class="chip ${!wlogAllPending&&wlogFilter===k?'active':''}" onclick="wlogAllPending=false;wlogFilter='${k}';render()">${label}</div>`;
   const people = new Set(); list.forEach(l=>(l.crew||[]).forEach(c=>people.add(c.name)));
   const hours = Math.round(list.reduce((s,l)=>s+wlogHours(l),0)*100)/100;
-  let html = `<div class="wl-bar">
+  const rk = wlogRange ? wlogRange.kind : 'day';
+  const pchip = (k,label)=>`<div class="chip ${rk===k?'active':''}" onclick="wlogSetRange('${k}')">${label}</div>`;
+  let html = `<div class="filterbar">${pchip('day','יום אחד')}${pchip('week','השבוע')}${pchip('month','החודש')}${pchip('custom','מתאריך עד תאריך')}</div>`;
+  if(!wlogRange){
+    html += `<div class="wl-bar">
       <button class="btn btn-sm" onclick="wlogSetDay(wlogShiftDay(wlogDay,-1))">→ יום קודם</button>
       <input type="date" class="wl-date" value="${wlogDay}" max="${today}" onchange="wlogSetDay(this.value)">
       <button class="btn btn-sm" ${wlogDay>=today?'disabled':''} onclick="wlogSetDay(wlogShiftDay(wlogDay,1))">יום הבא ←</button>
       ${wlogDay!==today?`<button class="btn btn-sm" onclick="wlogSetDay('${today}')">היום</button>`:''}
     </div>
-    <div class="filterbar">${dayChips}</div>
+    <div class="filterbar">${dayChips}</div>`;
+  } else {
+    html += `<div class="wl-bar">
+      <span class="muted">מתאריך</span><input type="date" class="wl-date" value="${wlogRange.from}" max="${today}" onchange="wlogSetRangeEdge('from', this.value)">
+      <span class="muted">עד תאריך</span><input type="date" class="wl-date" value="${wlogRange.to}" max="${today}" onchange="wlogSetRangeEdge('to', this.value)">
+    </div>`;
+  }
+  html += `
     <div class="filterbar">
-      ${fchip('all','כל היום · '+dayAll.length)}${fchip('pending','ממתינים · '+cnt('pending'))}${fchip('approved','מאושרים · '+cnt('approved'))}${fchip('rejected','לא מאושרים · '+cnt('rejected'))}
+      ${fchip('all',(wlogRange?'כל הטווח · ':'כל היום · ')+dayAll.length)}${fchip('pending','ממתינים · '+cnt('pending'))}${fchip('approved','מאושרים · '+cnt('approved'))}${fchip('rejected','לא מאושרים · '+cnt('rejected'))}
       <div class="chip ${wlogAllPending?'active':''}" style="margin-inline-start:auto" onclick="wlogAllPending=!wlogAllPending;render()">כל הממתינים מכל הימים · ${pendAll.length}</div>
     </div>
-    <div class="wl-summary"><b>${wlogAllPending?'כל היומנים שממתינים לבדיקה':escapeHtml(wlogDayLabel(wlogDay))}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
-  if(!list.length) html += `<div class="empty">${wlogAllPending?'אין יומנים שממתינים לבדיקה.':dayAll.length?'אין יומנים בסינון הזה.':'לא מולא יומן עבודה ליום הזה.'}</div>`;
+    <div class="wl-summary"><b>${wlogAllPending?'כל היומנים שממתינים לבדיקה':escapeHtml(wlogViewLabel())}</b> · ${list.length} יומנים · ${people.size} עובדים · ${hours} שעות</div>`;
+  if(!list.length) html += `<div class="empty">${wlogAllPending?'אין יומנים שממתינים לבדיקה.':dayAll.length?'אין יומנים בסינון הזה.':(wlogRange?'לא מולאו יומני עבודה בטווח הזה.':'לא מולא יומן עבודה ליום הזה.')}</div>`;
   else { wlogLinkMapCache = wlogLinkMap(); html += `<div class="wl-grid">${list.map(wlogCardHtml).join('')}</div>`; }
   return html;
 }
