@@ -846,6 +846,41 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
 .wl-actions{display:flex; gap:6px; flex-wrap:wrap; margin-inline-start:auto;}
 .btn.wl-ok{background:var(--accent); border-color:var(--accent); color:#fff;}
 .wl-note{flex:1 0 100%; font-size:12.5px; color:var(--red);}
+
+/* ============ CHAT (הודעות) ============ */
+.chat-btn{position:relative}
+.chat-btn .chat-count{position:absolute; top:-6px; left:-6px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--red); color:#fff; font-size:11px; font-weight:600; line-height:18px; text-align:center; display:none}
+.chat-btn .chat-count.show{display:inline-block}
+.chat-drawer{position:fixed; top:0; bottom:0; left:0; width:400px; max-width:100vw; background:var(--panel); border-right:1px solid var(--line); box-shadow:0 0 24px rgba(0,0,0,.12); z-index:90; display:none; flex-direction:column}
+.chat-drawer.open{display:flex}
+.chat-head{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line)}
+.chat-head .ttl{flex:1; font-weight:600; font-size:15px}
+.chat-head .sub{font-size:12px; color:var(--text-dim)}
+.chat-list{flex:1; overflow-y:auto}
+.chat-conv{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line-soft); cursor:pointer}
+.chat-conv:hover{background:var(--panel2)}
+.chat-conv .nm{font-weight:600; font-size:14px}
+.chat-conv .pv{font-size:12.5px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.chat-conv .mid{flex:1; min-width:0}
+.chat-conv .tm{font-size:11.5px; color:var(--text-faint)}
+.chat-conv .un{min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--red); color:#fff; font-size:11.5px; line-height:20px; text-align:center}
+.chat-thread{flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:8px; background:var(--bg)}
+.chat-msg{max-width:82%; padding:8px 11px; border-radius:10px; background:var(--panel); border:1px solid var(--line); font-size:14px; word-break:break-word}
+.chat-msg .txt{white-space:pre-wrap}
+.chat-msg.mine{align-self:flex-start; background:var(--blue-soft); border-color:transparent}
+.chat-msg.theirs{align-self:flex-end}
+.chat-msg .meta{font-size:11px; color:var(--text-faint); margin-top:3px}
+.chat-msg .who{font-size:11.5px; color:var(--text-dim); font-weight:600; margin-bottom:2px}
+.chat-ref{display:inline-block; font-size:12px; padding:2px 8px; margin-bottom:4px; border-radius:6px; background:var(--panel2); border:1px solid var(--line); color:var(--text-dim); cursor:pointer}
+.chat-day{align-self:center; font-size:11.5px; color:var(--text-faint); padding:2px 0}
+.chat-empty{color:var(--text-faint); font-size:13px; text-align:center; padding:30px 16px}
+.chat-compose{border-top:1px solid var(--line); padding:10px 12px; display:flex; flex-direction:column; gap:6px}
+.chat-compose .row{display:flex; gap:8px; align-items:flex-end}
+.chat-compose textarea{flex:1; resize:none; min-height:40px; max-height:120px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:14px}
+.chat-pending-ref{font-size:12px; color:var(--text-dim); display:flex; gap:6px; align-items:center}
+.chat-pending-ref button{border:0; background:none; color:var(--text-faint); cursor:pointer; font-size:12px; text-decoration:underline}
+@media (max-width:640px){ .chat-drawer{width:100vw} }
+@media print{ .chat-drawer{display:none !important} }
 </style>
 </head>
 <body>
@@ -979,11 +1014,14 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
         <button class="btn" data-roles="manager,office" onclick="openNew('invoice')">+ חשבון</button>
         <button class="btn" data-roles="field" onclick="openNew('reminder')">+ תזכורת</button>
         <button class="btn btn-primary" onclick="openNew('task')">+ משימה</button>
+        <button type="button" class="btn chat-btn" id="chatBtn" onclick="chatOpen()" title="הודעות בין חברי הצוות">הודעות<span class="chat-count" id="chatCount">0</span></button>
       </div>
     </div>
     <div class="content" id="content"></div>
   </main>
 </div>
+
+<div class="chat-drawer" id="chatDrawer" role="dialog" aria-label="הודעות"></div>
 
 <div class="overlay" id="overlay">
   <div class="modal" id="modalBox"></div>
@@ -1005,7 +1043,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  onSnapshot, query, where, writeBatch, serverTimestamp, runTransaction
+  onSnapshot, query, where, writeBatch, serverTimestamp, runTransaction, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const BUILTIN_FB = {
@@ -1038,7 +1076,7 @@ try{
 
   window.__hub = {
     db, auth, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-    onSnapshot, query, where, writeBatch, serverTimestamp, runTransaction,
+    onSnapshot, query, where, writeBatch, serverTimestamp, runTransaction, arrayUnion,
     onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
     createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential,
     EmailAuthProvider, getSecondaryAuth
@@ -1633,6 +1671,7 @@ function permissionToast(label, err){
 function stopFirestoreSync(){
   [unsubTeam, unsubItems, unsubSuppliers, unsubCustomers].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
   unsubTeam=null; unsubItems=null; unsubSuppliers=null; unsubCustomers=null;
+  try{ chatStop(); }catch(e){}
 }
 function stopRoleDataListeners(){
   [unsubItems, unsubSuppliers, unsubCustomers].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
@@ -1677,6 +1716,7 @@ function startFirestoreSync(){
     });
   }
   startRoleDataListeners();
+  try{ chatStart(); }catch(e){ console.error('chat start failed', e); }
 }
 
 /* Firestore rules are not filters - each query below matches exactly what the hub_ rules
@@ -8422,6 +8462,7 @@ function detailHtml(it){
       ${state.currentUserRole==='field' ? '<span></span>' : `<button class="btn btn-danger" onclick="deleteItem('${it.id}')">מחיקה</button>`}
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
         <button type="button" class="btn btn-print" id="detailPrintBtn" title="${it.type==='purchase'?'הדפסה פנימית - כרטיס הבקשה עם היומן (לא לספק)':'הדפסת הפריט (Ctrl+P)'}" aria-label="הדפסת הפריט" onclick="printItem('${it.id}')">${ICON_PRINT}<span class="btn-label">${it.type==='purchase'?'הדפסה פנימית':'הדפסה'}</span></button>
+        <button type="button" class="btn" onclick="chatAskAboutItem('${it.id}')" title="שאלה נקודתית על הפריט הזה">שאלה על הפריט</button>
         <button class="btn btn-primary" onclick="saveDetail('${it.id}')">שמירת שינויים</button>
         <button class="btn" onclick="closeModal()">סגירה</button>
       </div>
@@ -9325,6 +9366,269 @@ window.addEventListener('error', function(e){
    just a defensive fallback in case the order is ever different. */
 if(window.__hub) window.__hubBridgeReady();
 if(window.__vasapp && vasAppReadyUser) startVasAppSync();
+
+/* ============================= CHAT (הודעות בין חברי הצוות) =============================
+   Collection hub_chat, one doc per message:
+   { from:email, fromName, to:email|'all', parts:[from,to] | [from] for 'all', text, at:serverTimestamp,
+     atMs, readBy:[emails], itemId?, itemTitle? }
+   Two listeners: parts array-contains me (direct conversations) and to=='all' (team group).
+   Requires the hub_chat block in the Firestore rules (see hub-chat-rules.txt in the repo). */
+const CHAT_COLL = 'hub_chat';
+const CHAT_ALL = 'all';
+let chatUnsubs = [];
+let chatDirect = {}, chatGroup = {};
+let chatBaselined = { d:false, g:false };
+let chatConv = null;          // open conversation: CHAT_ALL | email | null (list)
+let chatPendingRef = null;    // {id,title} attached to the next message
+let chatDenied = false;
+
+function chatMe(){ return normEmail(state.currentUserId||''); }
+function chatPeople(){
+  const me = chatMe();
+  return (state.users||[]).filter(u=>!isLegacyUser(u) && u.active===true && normEmail(u.id)!==me)
+    .map(u=>({ id:normEmail(u.id), name:u.name||u.id })).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+}
+function chatNameOf(email){
+  if(email===CHAT_ALL) return 'כל הצוות';
+  const u = (state.users||[]).find(x=>normEmail(x.id)===email);
+  return u ? (u.name||email) : email;
+}
+function chatAll(){ return Object.values(chatDirect).concat(Object.values(chatGroup)); }
+function chatConvKey(m){
+  if(m.to===CHAT_ALL) return CHAT_ALL;
+  const me = chatMe();
+  return m.from===me ? m.to : m.from;
+}
+function chatIsUnread(m){ const me=chatMe(); return m.from!==me && !(m.readBy||[]).includes(me); }
+function chatMsgsOf(key){ return chatAll().filter(m=>chatConvKey(m)===key).sort((a,b)=>(a.atMs||0)-(b.atMs||0)); }
+
+function chatStart(){
+  if(chatUnsubs.length || !window.__hub || !state.currentUserId) return;
+  const { db, collection, onSnapshot, query, where } = window.__hub;
+  const me = chatMe();
+  chatDirect = {}; chatGroup = {}; chatBaselined = { d:false, g:false }; chatDenied = false;
+  const handle = (bucketName, store) => snap => {
+    const first = !chatBaselined[bucketName];
+    const fresh = [];
+    snap.docChanges().forEach(ch=>{
+      if(ch.type==='removed'){ delete store[ch.doc.id]; return; }
+      const m = { id:ch.doc.id, ...ch.doc.data() };
+      if(ch.type==='added' && !first && chatIsUnread(m)) fresh.push(m);
+      store[ch.doc.id] = m;
+    });
+    chatBaselined[bucketName] = true;
+    fresh.forEach(chatAnnounce);
+    chatRefresh();
+  };
+  const onErr = err => {
+    console.error('hub_chat snapshot error', err);
+    if(err && err.code==='permission-denied'){ chatDenied = true; chatRefresh(); }
+  };
+  chatUnsubs.push(onSnapshot(query(collection(db, CHAT_COLL), where('parts','array-contains', me)), handle('d', chatDirect), onErr));
+  chatUnsubs.push(onSnapshot(query(collection(db, CHAT_COLL), where('to','==', CHAT_ALL)), handle('g', chatGroup), onErr));
+}
+function chatStop(){
+  chatUnsubs.forEach(fn=>{ try{ fn(); }catch(e){} });
+  chatUnsubs = []; chatDirect = {}; chatGroup = {}; chatConv = null; chatPendingRef = null;
+  const d = document.getElementById('chatDrawer'); if(d){ d.classList.remove('open'); d.innerHTML=''; }
+  chatUpdateBadge();
+}
+
+function chatAnnounce(m){
+  const key = chatConvKey(m);
+  const drawer = document.getElementById('chatDrawer');
+  const viewing = drawer && drawer.classList.contains('open') && chatConv===key && !document.hidden;
+  if(viewing) return; // chatRefresh marks it read
+  const who = m.fromName || chatNameOf(m.from);
+  showToast(`הודעה חדשה מ${who}${m.to===CHAT_ALL?' (כל הצוות)':''}`);
+  try{
+    if(notifPermission()==='granted'){
+      const n = new window.Notification(`הודעה מ${who}`, { body: (m.itemTitle?`[${m.itemTitle}] `:'') + String(m.text||'').slice(0,140), tag:'hub-chat-'+m.id, lang:'he', dir:'rtl' });
+      n.onclick = ()=>{ try{ window.focus(); }catch(e){} chatOpen(key); n.close(); };
+    }
+  }catch(e){}
+}
+
+function chatUpdateBadge(){
+  const n = chatUnsubs.length ? chatAll().filter(chatIsUnread).length : 0;
+  const el = document.getElementById('chatCount');
+  if(el){ el.textContent = n>99 ? '99+' : String(n); el.classList.toggle('show', n>0); }
+}
+
+function chatRefresh(){
+  chatUpdateBadge();
+  const drawer = document.getElementById('chatDrawer');
+  if(!drawer || !drawer.classList.contains('open')) return;
+  if(chatConv) { chatRenderThread(true); chatMarkRead(chatConv); }
+  else chatRenderList();
+}
+
+function chatOpen(key){
+  const drawer = document.getElementById('chatDrawer'); if(!drawer) return;
+  drawer.classList.add('open');
+  if(key){ chatConv = key; chatRenderThread(false); chatMarkRead(key); }
+  else { chatConv = null; chatRenderList(); }
+}
+function chatClose(){
+  const drawer = document.getElementById('chatDrawer'); if(drawer) drawer.classList.remove('open');
+  chatConv = null; chatPendingRef = null;
+}
+function chatBack(){ chatConv = null; chatPendingRef = null; chatRenderList(); }
+
+function chatTimeLabel(ms){
+  if(!ms) return '';
+  const d = new Date(ms), now = new Date();
+  const hm = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  if(ymdLocal(d)===ymdLocal(now)) return hm;
+  return d.getDate()+'.'+(d.getMonth()+1)+' '+hm;
+}
+function chatDayLabel(ms){
+  const d = new Date(ms), t = new Date(); const y = new Date(); y.setDate(t.getDate()-1);
+  if(ymdLocal(d)===ymdLocal(t)) return 'היום';
+  if(ymdLocal(d)===ymdLocal(y)) return 'אתמול';
+  return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();
+}
+
+function chatHeadHtml(title, sub, back){
+  return `<div class="chat-head">
+    ${back?`<button type="button" class="btn btn-sm" onclick="chatBack()">חזרה</button>`:''}
+    <div style="flex:1;min-width:0"><div class="ttl">${escapeHtml(title)}</div>${sub?`<div class="sub">${escapeHtml(sub)}</div>`:''}</div>
+    <button type="button" class="btn btn-sm" onclick="chatClose()" aria-label="סגירה">סגירה</button>
+  </div>`;
+}
+function chatDeniedHtml(){
+  return `<div class="chat-empty">ההודעות עדיין לא הופעלו בשרת.<br>צריך להוסיף פעם אחת את הרשאות ההודעות בהגדרות מסד הנתונים.</div>`;
+}
+
+function chatRenderList(){
+  const drawer = document.getElementById('chatDrawer'); if(!drawer) return;
+  if(chatDenied){ drawer.innerHTML = chatHeadHtml('הודעות','',false) + chatDeniedHtml(); return; }
+  const convs = [{ id:CHAT_ALL, name:'כל הצוות' }].concat(chatPeople());
+  const rows = convs.map(c=>{
+    const msgs = chatMsgsOf(c.id);
+    const last = msgs[msgs.length-1];
+    const un = msgs.filter(chatIsUnread).length;
+    const pv = last ? ((last.from===chatMe()?'אני: ':(c.id===CHAT_ALL?(last.fromName||chatNameOf(last.from))+': ':'')) + String(last.text||'')) : 'אין הודעות עדיין';
+    return { c, last, un, html:`<div class="chat-conv" onclick="chatOpen('${escapeAttr(c.id)}')">
+      <div class="mid"><div class="nm">${escapeHtml(c.name)}</div><div class="pv">${escapeHtml(pv)}</div></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span class="tm">${last?chatTimeLabel(last.atMs):''}</span>${un?`<span class="un">${un}</span>`:''}
+      </div></div>` };
+  });
+  // group first, then conversations by latest activity, then the rest alphabetically
+  const group = rows.shift();
+  rows.sort((a,b)=>((b.last&&b.last.atMs)||0)-((a.last&&a.last.atMs)||0));
+  drawer.innerHTML = chatHeadHtml('הודעות','שאלות נקודתיות בין חברי הצוות',false) +
+    `<div class="chat-list">${group.html}${rows.map(r=>r.html).join('')}</div>`;
+}
+
+function chatRenderThread(keepDraft){
+  const drawer = document.getElementById('chatDrawer'); if(!drawer || !chatConv) return;
+  const oldTa = document.getElementById('chatInput');
+  const draft = keepDraft && oldTa ? oldTa.value : '';
+  const hadFocus = keepDraft && oldTa && document.activeElement===oldTa;
+  const me = chatMe();
+  const isGroup = chatConv===CHAT_ALL;
+  const msgs = chatMsgsOf(chatConv);
+  let lastDay = '', body = '';
+  msgs.forEach(m=>{
+    const day = m.atMs ? ymdLocal(new Date(m.atMs)) : '';
+    if(day && day!==lastDay){ body += `<div class="chat-day">${chatDayLabel(m.atMs)}</div>`; lastDay = day; }
+    const mine = m.from===me;
+    const ref = m.itemId ? `<div><span class="chat-ref" onclick="chatOpenItem('${escapeAttr(m.itemId)}')" title="פתיחת הפריט">${escapeHtml(m.itemTitle||'פריט')}</span></div>` : '';
+    let seen = '';
+    if(mine && !isGroup){ seen = (m.readBy||[]).includes(chatConv) ? ' · נקרא' : ''; }
+    body += `<div class="chat-msg ${mine?'mine':'theirs'}">
+      ${(!mine && isGroup)?`<div class="who">${escapeHtml(m.fromName||chatNameOf(m.from))}</div>`:''}
+      ${ref}<div class="txt">${escapeHtml(m.text||'')}</div>
+      <div class="meta">${chatTimeLabel(m.atMs)}${seen}</div></div>`;
+  });
+  if(!msgs.length) body = `<div class="chat-empty">${chatDenied?'ההודעות עדיין לא הופעלו בשרת.':'אין הודעות עדיין. אפשר לכתוב שאלה למטה.'}</div>`;
+  const refHtml = chatPendingRef ? `<div class="chat-pending-ref">מצורף: <span class="chat-ref" style="margin:0">${escapeHtml(chatPendingRef.title)}</span><button type="button" onclick="chatPendingRef=null; chatRenderThread(true)">הסרה</button></div>` : '';
+  drawer.innerHTML = chatHeadHtml(chatNameOf(chatConv), isGroup?'הודעה כאן מגיעה לכולם':'', true) +
+    `<div class="chat-thread" id="chatThread">${body}</div>
+     <div class="chat-compose">${refHtml}
+       <div class="row">
+         <textarea id="chatInput" rows="1" placeholder="כתיבת הודעה…" onkeydown="chatKey(event)"></textarea>
+         <button type="button" class="btn btn-primary" id="chatSendBtn" onclick="chatSend()">שליחה</button>
+       </div></div>`;
+  const ta = document.getElementById('chatInput');
+  if(ta){ ta.value = draft; if(!keepDraft || hadFocus) setTimeout(()=>ta.focus(), 30); }
+  const th = document.getElementById('chatThread'); if(th) th.scrollTop = th.scrollHeight;
+}
+function chatKey(e){
+  if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); chatSend(); }
+}
+
+async function chatSend(){
+  const ta = document.getElementById('chatInput'); if(!ta || !chatConv) return;
+  const text = ta.value.trim();
+  if(!text) return;
+  if(text.length>2000){ showToast('ההודעה ארוכה מדי'); return; }
+  if(!window.__hub){ showToast('אין חיבור לשרת כרגע'); return; }
+  const { db, collection, doc, setDoc, serverTimestamp } = window.__hub;
+  const me = chatMe();
+  const to = chatConv;
+  const msg = {
+    from: me, fromName: state.currentUser || me, to,
+    parts: to===CHAT_ALL ? [me] : [me, to],
+    text, at: serverTimestamp(), atMs: Date.now(), readBy: [me]
+  };
+  if(chatPendingRef){ msg.itemId = chatPendingRef.id; msg.itemTitle = String(chatPendingRef.title||'').slice(0,200); }
+  const btn = document.getElementById('chatSendBtn'); if(btn) btn.disabled = true;
+  try{
+    await setDoc(doc(collection(db, CHAT_COLL)), msg);
+    ta.value = ''; chatPendingRef = null;
+    chatRenderThread(true);
+    const t2 = document.getElementById('chatInput'); if(t2) t2.focus();
+  }catch(e){
+    console.error('chat send failed', e);
+    showToast(e && e.code==='permission-denied' ? 'אין הרשאה לשלוח - ההודעות עדיין לא הופעלו בשרת' : 'ההודעה לא נשלחה, יש לנסות שוב');
+  }finally{
+    const b2 = document.getElementById('chatSendBtn'); if(b2) b2.disabled = false;
+  }
+}
+
+function chatMarkRead(key){
+  if(document.hidden || !window.__hub) return;
+  const me = chatMe();
+  const ids = chatMsgsOf(key).filter(chatIsUnread).map(m=>m.id);
+  if(!ids.length) return;
+  const { db, doc, writeBatch, arrayUnion } = window.__hub;
+  // optimistic local update so the badge drops immediately
+  ids.forEach(id=>{ const m = chatDirect[id] || chatGroup[id]; if(m) m.readBy = (m.readBy||[]).concat(me); });
+  chatUpdateBadge();
+  try{
+    const b = writeBatch(db);
+    ids.slice(0,400).forEach(id=> b.update(doc(db, CHAT_COLL, id), { readBy: arrayUnion(me) }));
+    b.commit().catch(e=>console.error('chat mark-read failed', e));
+  }catch(e){ console.error('chat mark-read failed', e); }
+}
+document.addEventListener('visibilitychange', ()=>{
+  const d = document.getElementById('chatDrawer');
+  if(!document.hidden && d && d.classList.contains('open') && chatConv) chatMarkRead(chatConv);
+});
+
+function chatOpenItem(id){
+  const it = (state.items||[]).find(i=>i.id===id);
+  if(!it){ showToast('הפריט לא זמין לך (נסגר, נמחק או לא משויך אליך)'); return; }
+  openDetail(id);
+}
+
+/* "שאלה על הפריט" in the detail modal: opens the conversation with the other side of the item
+   (assignee, or the creator when I am the assignee) with the item attached to the next message. */
+function chatAskAboutItem(id){
+  const it = (state.items||[]).find(i=>i.id===id); if(!it) return;
+  const me = chatMe();
+  const byName = n => { const u = (state.users||[]).find(x=>!isLegacyUser(x) && x.active===true && x.name===n); return u ? normEmail(u.id) : ''; };
+  let target = byName(it.assignee);
+  if(!target || target===me){ target = byName(itemCreator(it)); }
+  if(target===me) target = '';
+  chatPendingRef = { id:it.id, title: it.title || 'פריט' };
+  closeModal();
+  if(target) chatOpen(target);
+  else { chatOpen(); showToast('יש לבחור למי לשלוח את השאלה'); }
+}
 </script>
 </body>
 </html>
