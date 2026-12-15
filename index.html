@@ -881,6 +881,18 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
 .chat-pending-ref button{border:0; background:none; color:var(--text-faint); cursor:pointer; font-size:12px; text-decoration:underline}
 @media (max-width:640px){ .chat-drawer{width:100vw} }
 @media print{ .chat-drawer{display:none !important} }
+
+/* ---------- סימטריה: כל הכרטיסים בשורה באותו גובה, הכפתורים מיושרים לתחתית ---------- */
+.board{align-items:stretch;}
+.board > .col{display:flex; flex-direction:column;}
+.wl-grid,.vt-cardgrid,.pr-grid,.cp-people,.nudge-team,.tt-grid,.stats-grid,.cp-cols,.row2{align-items:stretch;}
+.wl-card,.vt-cardgrid > .card,.pr-card,.cp-people > .cp-card,.nudge-person,.tt-person,.stat-card,.cp-cols > *{display:flex; flex-direction:column; min-width:0;}
+.wl-card > .wl-foot{margin-top:auto; padding-top:12px;}
+.vt-cardgrid > .card > .card-actions,.vt-cardgrid > .card > .card-meta:last-child{margin-top:auto; padding-top:9px;}
+.pr-card > :last-child:not(:first-child){margin-top:auto; padding-top:8px;}
+.nudge-person > .btn:last-child{margin-top:auto;}
+.tt-person > .tt-actions{margin-top:auto;}
+.wl-card .wl-site,.pr-card .card-title,.vt-cardgrid .card-title{word-break:break-word;}
 </style>
 </head>
 <body>
