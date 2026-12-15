@@ -3012,7 +3012,7 @@ function renderWorklogsDayView(){
   const today = todayStr();
   if(!wlogDay) wlogDay = today;
   const counts = {};
-  wlogs.forEach(l=>{ counts[l.date] = (counts[l.date]||0) + 1; });
+  wlogs.filter(wlogTechOk).forEach(l=>{ counts[l.date] = (counts[l.date]||0) + 1; });
   const days = [];
   for(let i=6;i>=0;i--) days.push(wlogShiftDay(today, -i));
   const dayChips = days.map(d=>{
@@ -3020,8 +3020,8 @@ function renderWorklogsDayView(){
     const wd = new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short'});
     return `<div class="chip ${d===wlogDay?'active':''} ${n?'':'wl-empty'}" onclick="wlogSetDay('${d}')">${wd} ${d.slice(8)}.${d.slice(5,7)} · ${n}</div>`;
   }).join('');
-  const dayAll = wlogs.filter(l=>l.date===wlogDay);
-  const pendAll = wlogs.filter(l=>wlogStatus(l)==='pending');
+  const dayAll = wlogs.filter(l=>l.date===wlogDay && wlogTechOk(l));
+  const pendAll = wlogs.filter(l=>wlogStatus(l)==='pending' && wlogTechOk(l));
   const list = (wlogAllPending ? pendAll.slice().sort((a,b)=>b.date.localeCompare(a.date)) : dayAll.filter(l=>wlogFilter==='all' || wlogStatus(l)===wlogFilter))
     .sort((a,b)=>wlogAllPending ? 0 : (a.number||0)-(b.number||0));
   const cnt = st=>dayAll.filter(l=>wlogStatus(l)===st).length;
@@ -3045,14 +3045,29 @@ function renderWorklogsDayView(){
   return html;
 }
 
+/* סינון לפי טכנאי - חל על שני המצבים (ממתינים לחיוב / לפי יום). טכנאי = מי שמילא את היומן או מי שמופיע בצוות שלו */
+let wlogTech = '';
+function wlogPeopleOf(l){ const s = new Set(); if(l.createdByName) s.add(String(l.createdByName).trim()); (l.crew||[]).forEach(c=>{ if(c && c.name) s.add(String(c.name).trim()); }); return s; }
+function wlogTechOk(l){ return !wlogTech || wlogPeopleOf(l).has(wlogTech); }
+function wlogTechBarHtml(base){
+  const cnt = {};
+  base.forEach(l=>wlogPeopleOf(l).forEach(n=>{ cnt[n] = (cnt[n]||0) + 1; }));
+  if(wlogTech && !cnt[wlogTech]) cnt[wlogTech] = 0;
+  const names = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a] || a.localeCompare(b,'he'));
+  if(!names.length) return '';
+  const chip = (v, label)=>`<div class="chip ${wlogTech===v?'active':''}" onclick='wlogTech=${escapeAttr(JSON.stringify(v))};render()'>${label}</div>`;
+  return `<div class="filterbar wl-techbar"><span class="muted" style="align-self:center">טכנאי:</span>${chip('', 'כולם')}${names.map(n=>chip(n, `${escapeHtml(n)} · ${cnt[n]}`)).join('')}</div>`;
+}
+
 function renderWorklogsView(){
   if(!window.__vasapp || !vasAppReadyUser || wlogErr || !wlogLoaded) return renderWorklogsDayView();
-  const n = wlogPendingBill().length;
+  const n = wlogPendingBill().filter(wlogTechOk).length;
   const tabs = `<div class="filterbar wl-modes">
     <div class="chip ${wlogMode==='bill'?'active':''}" onclick="wlogMode='bill';render()">ממתינים לחיוב · ${n}</div>
     <div class="chip ${wlogMode==='day'?'active':''}" onclick="wlogMode='day';render()">לפי יום ובדיקה</div>
   </div>`;
-  return tabs + (wlogMode==='bill' ? renderWorklogsBillView() : renderWorklogsDayView());
+  const techBase = wlogMode==='bill' ? wlogPendingBill() : wlogs;
+  return tabs + wlogTechBarHtml(techBase) + (wlogMode==='bill' ? renderWorklogsBillView() : renderWorklogsDayView());
 }
 
 /* ============================= יומני עבודה → חיוב → ארכיון =============================
@@ -3121,13 +3136,13 @@ function wlogRefreshSelBar(){
 }
 function renderWorklogsBillView(){
   const lm = wlogLinkMap();
-  const pend = wlogPendingBill(lm);
+  const pend = wlogPendingBill(lm).filter(wlogTechOk);
   [...wlogSel].forEach(id=>{ if(!pend.some(l=>l.id===id)) wlogSel.delete(id); });
   const linkedCnt = wlogs.filter(l=>wlogBillState(l, lm)==='linked').length;
-  let html = `<div class="wl-summary"><b>יומני עבודה שממתינים לחיוב</b> · ${pend.length} יומנים · ${Math.round(pend.reduce((s,l)=>s+wlogHours(l),0)*100)/100} שעות
+  let html = `<div class="wl-summary"><b>יומני עבודה שממתינים לחיוב${wlogTech?' · '+escapeHtml(wlogTech):''}</b> · ${pend.length} יומנים · ${Math.round(pend.reduce((s,l)=>s+wlogHours(l),0)*100)/100} שעות
     <div class="hint" style="margin-top:6px">יומן שסומן "הועבר לחיוב" עובר לארכיון עם מספר החשבונית. אפשר לסמן כמה יומנים יחד על אותה חשבונית.
     ${linkedCnt?` ${linkedCnt} יומנים נוספים משויכים לקריאות / משימות ומופיעים ב"חשבונות לשליחה".`:''}</div></div>`;
-  if(!pend.length) return html + `<div class="empty">אין יומני עבודה שממתינים לחיוב.</div>`;
+  if(!pend.length) return html + `<div class="empty">${wlogTech?'אין ל'+escapeHtml(wlogTech)+' יומנים שממתינים לחיוב.':'אין יומני עבודה שממתינים לחיוב.'}</div>`;
   const groups = {};
   pend.forEach(l=>{ const k = wlogSiteName(l); (groups[k] = groups[k] || []).push(l); });
   const names = Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length || a.localeCompare(b,'he'));
