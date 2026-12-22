@@ -8741,6 +8741,8 @@ async function saveDetail(id, opts){
     const newDue = document.getElementById('d_due').value;
     const dueChanged = newDue !== (it.dueDate||'');
     it.dueDate = newDue;
+    // נקבע תאריך יעד חדש שלא עבר: ספירת הדחיות מתחילה מחדש
+    if(dueChanged && isOpenStatus(it) && newDue >= todayStr()) it.rolloverCount = 0;
     // תאריך היעד של משימה/תזכורת פתוחה הוזז: לעתיד - יורדת מהרשימה עד התאריך; להיום או אחורה - חוזרת עכשיו
     if(dueChanged && isOpenStatus(it) && SCHEDULED_TYPES.includes(it.type) && !isWaiting(it)){
       const today = todayStr();
