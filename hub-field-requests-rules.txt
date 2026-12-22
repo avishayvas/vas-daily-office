@@ -1,0 +1,31 @@
+// ===== פניות משטח למשרד (hub_items) - מחליף את הבלוק match /hub_items/{id} בכללי הפרויקט vas--system
+// שני שינויים בלבד לתפקיד שטח: יצירת משימה חדשה לאיש צוות אחר, וקריאה (בלבד) של פניות שהוא עצמו פתח (openedBy)
+
+    // ---- hub_items: משימות, תזכורות, חשבונות, הצעות מחיר, חשבונות ספק, בקשות רכש ----
+    match /hub_items/{id} {
+      // שטח: רק משימות ותזכורות שהאחראי עליהן הוא המשתמש עצמו, או פניות שהוא פתח למשרד
+      allow read: if hubRole(['manager', 'office'])
+        || (hubRole(['field'])
+            && resource.data.type in ['task', 'reminder']
+            && (resource.data.assignee == hubMyName() || resource.data.openedBy == hubEmail()));
+      allow create: if hubValidItem()
+        && (hubRole(['manager', 'office'])
+            || (hubRole(['field'])
+                && request.resource.data.type in ['task', 'reminder']
+                && request.resource.data.assignee == hubMyName())
+            || (hubRole(['field'])
+                && request.resource.data.type == 'task'
+                && request.resource.data.status == 'todo'
+                && request.resource.data.assignee is string
+                && request.resource.data.openedBy == hubEmail()
+                && request.resource.data.createdBy == hubMyName()));
+      allow update: if hubValidItem()
+        && (hubRole(['manager', 'office'])
+            || (hubRole(['field'])
+                && resource.data.type in ['task', 'reminder']
+                && request.resource.data.type in ['task', 'reminder']
+                && resource.data.assignee == hubMyName()
+                && request.resource.data.assignee == hubMyName()));
+      // שטח לא מוחק (כפתור המחיקה מוסתר לתפקיד שטח באפליקציה)
+      allow delete: if hubRole(['manager', 'office']);
+    }

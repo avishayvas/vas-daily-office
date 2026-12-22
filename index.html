@@ -1024,6 +1024,7 @@ a.navlink{text-decoration:none; color:inherit;} .navext{font-size:12px; color:va
         <button class="btn btn-purchase" data-roles="manager,office" onclick="openNew('purchase')">+ בקשת רכש</button>
         <button class="btn" data-roles="manager,office" onclick="openNew('reminder')">+ תזכורת</button>
         <button class="btn" data-roles="manager,office" onclick="openNew('invoice')">+ חשבון</button>
+        <button class="btn" data-roles="field" id="fieldReqBtn" onclick="openFieldRequestForm()">+ פנייה למשרד</button>
         <button class="btn" data-roles="field" onclick="openNew('reminder')">+ תזכורת</button>
         <button class="btn btn-primary" onclick="openNew('task')">+ משימה</button>
         <button type="button" class="btn chat-btn" id="chatBtn" onclick="chatOpen()" title="הודעות בין חברי הצוות">הודעות<span class="chat-count" id="chatCount">0</span></button>
@@ -1644,7 +1645,7 @@ async function denyAccess(message){
 
 function clearSessionState(){
   state.currentUser=''; state.currentUserId=''; state.currentUserRole='';
-  state.items = []; state.users = []; state.team = [];
+  state.items = []; state.users = []; state.team = []; fieldSent = [];
   state.supplierDirectory = {}; state.customerDirectory = {};
   state.catalog = {}; state.company = null; state.poNext = null;
   customerImportPreviewRows = [];
@@ -1681,12 +1682,14 @@ function permissionToast(label, err){
 }
 
 function stopFirestoreSync(){
-  [unsubTeam, unsubItems, unsubSuppliers, unsubCustomers].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
+  [unsubTeam, unsubItems, unsubSuppliers, unsubCustomers, unsubFieldSent].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
+  unsubFieldSent=null; fieldSent=[];
   unsubTeam=null; unsubItems=null; unsubSuppliers=null; unsubCustomers=null;
   try{ chatStop(); }catch(e){}
 }
 function stopRoleDataListeners(){
-  [unsubItems, unsubSuppliers, unsubCustomers].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
+  [unsubItems, unsubSuppliers, unsubCustomers, unsubFieldSent].forEach(fn=>{ try{ if(fn) fn(); }catch(e){} });
+  unsubFieldSent=null; fieldSent=[];
   unsubItems=null; unsubSuppliers=null; unsubCustomers=null;
 }
 
@@ -1761,6 +1764,7 @@ function startRoleDataListeners(){
     }, err=>permissionToast('hub_items', err));
   }
 
+  if(role==='field') startFieldSentSync();
   if(!office) return; // field: no suppliers / customers / financial listeners at all
 
   if(!unsubSuppliers){
@@ -1923,6 +1927,105 @@ function visibleItemsForRole(items){
   return items;
 }
 function isFieldRole(){ return state.currentUserRole==='field'; }
+
+/* ============================= פנייה למשרד (תפקיד שטח) =============================
+   עובד שטח פותח משימה למישהו מהמשרד. הפריט הוא hub_items רגיל (type:'task') שהאחראי עליו הוא איש המשרד,
+   עם openedBy = האימייל של הפותח. לפי הכללים בשרת הפותח רשאי לקרוא אותו ולא לשנות אותו.
+   הרשימה נשמרת בנפרד מ-state.items, כדי שלא תיכנס ללוח, לסטטיסטיקה או לגלגול היומי שלו. */
+const FIELD_REQ_KINDS = ['משימה','קריאת שירות','ציוד / רכש','מנהלי','קשור למשימה באפליקציה'];
+let fieldSent = [], unsubFieldSent = null;
+function startFieldSentSync(){
+  if(unsubFieldSent || !window.__hub || !state.currentUserId) return;
+  const { db, collection, onSnapshot, query, where } = window.__hub;
+  unsubFieldSent = onSnapshot(query(collection(db, FS.items), where('openedBy','==', state.currentUserId), where('type','in', FIELD_ITEM_TYPES)), snap=>{
+    const docs = [];
+    snap.forEach(d=> docs.push({ id:d.id, ...d.data() }));
+    fieldSent = docs;
+    if(document.getElementById('app').style.display!=='none') render();
+  }, err=>console.error('field requests snapshot error', err));
+}
+function fieldSentList(){
+  const cutoff = dateAddDays(todayStr(), -14);
+  return fieldSent.filter(i=>i.assignee!==state.currentUser && (isOpenStatus(i) || (i.doneDate||'')>=cutoff))
+    .sort((a,b)=>(isOpenStatus(b)-isOpenStatus(a)) || (b.createdAt||0)-(a.createdAt||0));
+}
+function fieldReqStatusText(it){ return it.status==='done' ? 'טופל' : it.status==='cancelled' ? 'בוטל' : it.status==='doing' ? 'בטיפול' : 'נשלח'; }
+function fieldSentHtml(){
+  if(!isFieldRole()) return '';
+  const list = fieldSentList();
+  if(!list.length) return '';
+  return `<div class="focus-sec" id="fieldSentSec"><div class="section-title">פניות שפתחתי למשרד (${list.length})</div>
+    <div class="done-list">${list.map(it=>`<div class="done-row" data-id="${escapeAttr(it.id)}" onclick="openFieldRequest('${escapeAttr(it.id)}')">
+      <span class="badge ${statusBadgeClass(it.status)}">${fieldReqStatusText(it)}</span><span class="dr-title">${escapeHtml(it.title)}</span>
+      <span class="dr-meta">${escapeHtml(it.reqKind||'')} · אצל ${escapeHtml(it.assignee||'המשרד')}</span></div>`).join('')}</div></div>`;
+}
+function fieldReqTargets(){
+  const rank = { office:0, manager:1 };
+  return (state.users||[]).filter(u=>!isLegacyUser(u) && u.active===true && u.role in rank).sort((a,b)=>rank[a.role]-rank[b.role]);
+}
+function openFieldRequestForm(){
+  if(!isFieldRole()) return;
+  currentDetailItemId = null;
+  showModal(`<div id="fieldReqModal">
+    <div class="modal-head"><h2>פנייה למשרד</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="row2">
+      <label class="field"><b>סוג הפנייה</b><select id="fr_kind">${FIELD_REQ_KINDS.map(k=>`<option>${escapeHtml(k)}</option>`).join('')}</select></label>
+      <label class="field"><b>למי</b><select id="fr_to">${fieldReqTargets().map(u=>`<option value="${escapeAttr(u.name)}">${escapeHtml(u.name)}</option>`).join('')}</select></label>
+    </div>
+    <label class="field"><b>מה צריך?</b><input type="text" id="fr_title" maxlength="300" placeholder="לדוגמה: חסר כבל לאתר, צריך להזמין"></label>
+    <label class="field"><b>לקוח / אתר / משימה קשורה (לא חובה)</b><input type="text" id="fr_ref" maxlength="200"></label>
+    <label class="field"><b>פירוט (לא חובה)</b><textarea id="fr_desc" maxlength="3000"></textarea></label>
+    <div class="row2">
+      <label class="field"><b>עדיפות</b><select id="fr_priority"><option value="normal">רגילה</option><option value="urgent">דחוף</option></select></label>
+      <label class="field"><b>נדרש עד</b><input type="date" id="fr_due" value="${todayStr()}"></label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="fieldReqSend" onclick="submitFieldRequest()">שליחה</button>
+      <button type="button" class="btn" onclick="closeModal()">ביטול</button>
+    </div>
+  </div>`);
+}
+async function submitFieldRequest(){
+  if(!isFieldRole() || !window.__hub) return;
+  const val = id=>((document.getElementById(id)||{}).value||'').trim();
+  const title = val('fr_title'), to = val('fr_to'), ref = val('fr_ref'), desc = val('fr_desc');
+  if(!title){ showToast('צריך לכתוב מה צריך'); return; }
+  if(!to){ showToast('צריך לבחור למי לשלוח'); return; }
+  const item = {
+    id: uid(), type:'task', title, desc: [ref ? 'קשור ל: '+ref : '', desc].filter(Boolean).join('\n'),
+    client: ref, amount:'', time:'', assignee: to, priority: val('fr_priority')==='urgent' ? 'urgent' : 'normal',
+    dueDate: val('fr_due') || todayStr(), status:'todo', createdDate: todayStr(), activeDate: todayStr(),
+    doneDate:'', completedBy:'', rolloverCount:0, fileData:'', fileName:'', fileType:'', fileChunked:false, fileChunkCount:0,
+    terms:'', paymentMethod:'', log: [], createdBy: state.currentUser || '', createdAt: Date.now(),
+    openedBy: state.currentUserId, reqKind: val('fr_kind')
+  };
+  addLog(item, `נוצר ע״י ${state.currentUser}`);
+  const btn = document.getElementById('fieldReqSend'); if(btn) btn.disabled = true;
+  try{
+    const { db, doc, setDoc } = window.__hub;
+    await setDoc(doc(db, FS.items, item.id), item);
+    closeModal(); showToast(`הפנייה נשלחה אל ${to}`);
+  }catch(e){
+    console.error('field request failed', e);
+    if(btn) btn.disabled = false;
+    showToast('הפנייה לא נשלחה - בדוק/י חיבור לאינטרנט ונסה/י שוב');
+  }
+}
+function openFieldRequest(id){
+  const it = fieldSent.find(i=>i.id===id);
+  if(!it) return;
+  currentDetailItemId = null;
+  showModal(`<div id="fieldReqView">
+    <div class="modal-head"><h2>${escapeHtml(it.title)}</h2><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="detail-meta"><span class="badge ${statusBadgeClass(it.status)}">${fieldReqStatusText(it)}</span><span class="badge b-plain">${escapeHtml(it.reqKind||'פנייה')}</span></div>
+    <p>אצל <b>${escapeHtml(it.assignee||'המשרד')}</b>${it.dueDate?` · נדרש עד ${heDate(it.dueDate)}`:''}</p>
+    ${it.desc?`<p style="white-space:pre-wrap">${escapeHtml(it.desc)}</p>`:''}
+    <b style="font-size:12.5px">יומן פעילות</b>
+    <div class="log-list">${(it.log||[]).map(l=>`<div class="log-item"><span class="log-ts">${escapeHtml(l.ts||'')}</span> · <b>${escapeHtml(l.actor||'')}</b> - ${escapeHtml(l.text||'')}</div>`).join('')}</div>
+    <div class="modal-foot"><button type="button" class="btn" onclick="closeModal()">סגירה</button></div>
+  </div>`);
+}
+function fieldReqChipHtml(it){ return it && it.openedBy && it.reqKind ? `<span class="badge b-plain">פנייה מ${escapeHtml(it.createdBy||'השטח')} · ${escapeHtml(it.reqKind)}</span>` : ''; }
 /* field: the assignee is always the user himself - a locked select instead of the team picker */
 function lockedAssigneeHtml(id){
   return `<select id="${id}" style="width:160px" disabled title="תפקיד שטח - המשימה משויכת אליך"><option value="${escapeAttr(state.currentUser||'')}" selected>${escapeHtml(state.currentUser||'')}</option></select>`;
@@ -2646,7 +2749,7 @@ function itemsTableHtml(items, opts){
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
       <td><span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span></td>
-      <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)}</td>
+      <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       ${showAmount?`<td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>`:''}
       <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
@@ -4449,6 +4552,7 @@ function renderTodayView(){
       <div class="done-list">${d.doneToday.map(doneRowHtml).join('')}</div>
     </details>`;
   }
+  html += fieldSentHtml(); // field only: requests he opened for the office
   html += nudgeTeamStripHtml(); // manager/office only: quick "nudge everything open" per team member
   return html;
 }
@@ -5403,9 +5507,11 @@ function noteTeamDoneItems(){
   });
 }
 function noteTeamNewItems(){
-  if(state.currentUserRole!=='manager') return;
-  const rows = (state.items||[]).filter(it=> TEAM_NEW_TYPES.includes(it.type));
-  noteTeamDoneItems();
+  const mgr = state.currentUserRole==='manager';
+  if(!mgr && state.currentUserRole!=='office') return;
+  // משרד: התראה רק על פניות מהשטח שהגיעו אליו. מנהל: על כל משימה / תזכורת חדשה מהצוות
+  const rows = (state.items||[]).filter(it=> TEAM_NEW_TYPES.includes(it.type) && (mgr || (it.openedBy && it.assignee===state.currentUser)));
+  if(mgr) noteTeamDoneItems();
   if(!teamNewSeenIds){ teamNewSeenIds = new Set(rows.map(i=>i.id)); return; }
   const me = state.currentUser || '';
   const fresh = rows.filter(it=> !teamNewSeenIds.has(it.id));
@@ -5776,6 +5882,7 @@ function cardHtml(it){
   if(hasAttachment(it)) meta.push('<span></span>');
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
+  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); }
   { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(rolled) chips.push(rolledChipHtml(it));
@@ -5800,6 +5907,7 @@ function compactCardHtml(it){
   const late = isLateByDue(it);
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
+  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); }
   { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(late) chips.push(`<span class="badge b-late">באיחור ${daysLateText(it)}</span>`);
@@ -6012,7 +6120,7 @@ function invoiceRowsTableHtml(items){
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
       ${showLog?`<td class="wlref-cell">${vasBillLogChipsHtml(it,'<br>')||'<span class="muted">—</span>'}</td><td class="wlref-cell">${it.vasClosedAt?escapeHtml(wlogShortDate(String(it.vasClosedAt).slice(0,10))):'—'}</td>`:''}
-      <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)}</td>
+      <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       <td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>
       <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
@@ -8452,6 +8560,7 @@ function detailHtml(it){
       <span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span>
       <span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span>
       ${priorityChipHtml(it)}
+      ${fieldReqChipHtml(it)}
       ${it.rolloverCount>0?`<span class="overdue-flag">נדחה ${it.rolloverCount} ימים${it.createdDate?` - מקור: ${heDate(it.createdDate)}`:''}</span>`:''}
       ${isLateByDue(it)?`<span class="badge b-late">באיחור ${daysLateText(it)} מתאריך היעד</span>`:''}
     </div>
