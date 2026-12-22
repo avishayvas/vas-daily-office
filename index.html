@@ -148,6 +148,7 @@ label.field b{color:var(--text); font-weight:600; font-size:12.5px;}
 .b-todo{background:var(--panel2); color:var(--text-dim);}
 .b-doing{background:var(--amber-soft); color:var(--amber);}
 .b-done{background:var(--green-soft); color:var(--green);}
+.b-assigned{background:var(--blue-soft); color:var(--blue);}
 .b-cancelled{background:var(--red-soft); color:var(--red);}
 /* calm palette: red = critical / overdue-by-due-date only, orange = urgent */
 .b-urgent{background:var(--accent-soft); color:var(--accent);}
@@ -2025,6 +2026,34 @@ function openFieldRequest(id){
     <div class="modal-foot"><button type="button" class="btn" onclick="closeModal()">סגירה</button></div>
   </div>`);
 }
+/* משימה פתוחה שנמצאת אצל טכנאי: "שובץ לעומרי". אם נשלחה לאפליקציה - לפי מי שמשובץ שם עכשיו */
+function taskWorker(it){
+  if(!it || it.type!=='task' || !isOpenStatus(it)) return '';
+  const t = it.vasAppTaskId ? (vasAppCache.tasksById||{})[it.vasAppTaskId] : null;
+  if(t) return t.assignee || '';
+  const u = (state.users||[]).find(x=>x.name===it.assignee && x.active===true);
+  return u && u.role==='field' ? it.assignee : '';
+}
+function assignedChipHtml(it){ const w = isFieldRole() ? '' : taskWorker(it); return w ? `<span class="badge b-assigned">שובץ ל${escapeHtml(w)}</span>` : ''; }
+/* השם באפליקציית השטח יכול להיות קצר יותר ("ליאל" מול "ליאל לוגסי"). שם פרטי משותף - לא מנחשים */
+function vaTeamName(name){
+  const team = (vasAppCache.team||[]).map(m=>typeof m==='string' ? m : (m && m.name)).filter(Boolean);
+  if(!name || team.includes(name)) return name || '';
+  const k = schNameKey(name), hit = team.filter(n=>schNameKey(n)===k);
+  return hit.length===1 ? hit[0] : name;
+}
+function syncAssigneeToVasApp(it){
+  if(!it || !it.vasAppTaskId || !vasAppCanUse()) return;
+  const who = vaTeamName(it.assignee||'');
+  const { db, doc, runTransaction } = window.__vasapp, ref = doc(db, 'vas', 'punch');
+  runTransaction(db, async tx=>{
+    const snap = await tx.get(ref); if(!snap.exists()) throw new Error('vas/punch doc missing');
+    const tasks = ((snap.data()||{}).tasks || []).slice(), i = tasks.findIndex(t=>t && t.id===it.vasAppTaskId);
+    if(i===-1 || tasks[i].assignee===who) return;
+    tasks[i] = { ...tasks[i], assignee: who, updatedBy: state.currentUser||'', updatedAt: todayStr() };
+    tx.update(ref, { tasks });
+  }).catch(e=>{ console.error('assignee sync failed', e); showToast('השיבוץ לא התעדכן באפליקציית השטח - נסו שוב'); });
+}
 function fieldReqChipHtml(it){ return it && it.openedBy && it.reqKind ? `<span class="badge b-plain">פנייה מ${escapeHtml(it.createdBy||'השטח')} · ${escapeHtml(it.reqKind)}</span>` : ''; }
 /* field: the assignee is always the user himself - a locked select instead of the team picker */
 function lockedAssigneeHtml(id){
@@ -2346,7 +2375,7 @@ async function pushTaskToVasAppTx(it, mode, projectId, newProjectName){
       title: it.title || '',
       location: '',
       discipline: 'כללי',
-      assignee: it.assignee || '',
+      assignee: vaTeamName(it.assignee || ''),
       urgency: it.priority==='urgent' ? 'דחוף' : 'רגיל',
       status: hubStatusToVasAppStatus(it.status),
       due: it.dueDate || '',
@@ -2427,7 +2456,9 @@ function vasFinal(kind, x){ return kind==='task' ? ['בוצע','אושר'].inclu
 function vasFind(data, kind, id){ return ((kind==='task' ? data.tasks : data.calls) || []).find(x=>x && x.id===id) || null; }
 function vasBillCanWrite(){ return !!window.__vasapp && !!vasAppReadyUser && !vasAppUnavailable && vasAppCanUse(); }
 let vasBillDataVer = 0, vasBillReconciledVer = 0;
-function onVasAppBillingSnapshot(data){ vasBillData = data || null; vasBillDataVer++; vasBillSync(); }
+/* כלל אחד בשתי המערכות: יש טכנאי -> לא "חדשה"; אין טכנאי -> לא "שובצה" */
+function scStatusFix(st, tech){ return (st==='חדשה' && tech) ? 'שובצה' : (st==='שובצה' && !tech) ? 'חדשה' : st; }
+function onVasAppBillingSnapshot(data){ ((data && data.calls) || []).forEach(c=>{ if(c) c.status = scStatusFix(c.status, c.technician); }); vasBillData = data || null; vasBillDataVer++; vasBillSync(); }
 /* Runs on every vas-app snapshot and every hub_items snapshot. Only while this session's vas-app listener
    is live (a stopped listener's cached copy is stale and must never drive writes). vas-app → hub
    reconciliation runs once per vas-app snapshot, so two sessions can't ping-pong on a lagging copy. */
@@ -2749,7 +2780,7 @@ function itemsTableHtml(items, opts){
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
       <td><span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span></td>
-      <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)}</td>
+      <td>${it.type==='purchase'?poTagHtml(it)+' ':''}${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)} ${assignedChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       ${showAmount?`<td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>`:''}
       <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
@@ -4235,7 +4266,7 @@ function openCallDialog(id){
     </div>
     <div class="row2">
       <label class="field"><b>תאריך מתוכנן לביצוע</b><input type="date" id="sc_date" value="${escapeAttr(f.schedDate||'')}"></label>
-      <label class="field"><b>טכנאי אחראי</b><select id="sc_tech"><option value="">— לא שובץ —</option>${team.map(n=>`<option value="${escapeAttr(n)}"${f.technician===n?' selected':''}>${escapeHtml(n)}</option>`).join('')}${f.technician && !team.includes(f.technician)?`<option value="${escapeAttr(f.technician)}" selected>${escapeHtml(f.technician)}</option>`:''}</select></label>
+      <label class="field"><b>טכנאי אחראי</b><select id="sc_tech" onchange="const s=document.getElementById('sc_status'); if(s) s.value=scStatusFix(s.value,this.value)"><option value="">— לא שובץ —</option>${team.map(n=>`<option value="${escapeAttr(n)}"${f.technician===n?' selected':''}>${escapeHtml(n)}</option>`).join('')}${f.technician && !team.includes(f.technician)?`<option value="${escapeAttr(f.technician)}" selected>${escapeHtml(f.technician)}</option>`:''}</select></label>
     </div>
     ${eqEditorHtml('sc', eqList(f), 'ציוד נדרש לטכנאי (ברמת הבורג)')}
     <div class="field" style="margin-bottom:12px"><b style="font-size:12.5px">עובדים נוספים בצוות</b>
@@ -4262,6 +4293,7 @@ function submitCallDialog(){
   const id = box.getAttribute('data-id') || '';
   const f = scReadForm();
   if(!f.customer || !f.desc){ showToast('חסרים לקוח או תיאור'); return; }
+  if(f.status==='שובצה' && !f.technician){ showToast('כדי לסמן "שובצה" צריך לבחור טכנאי אחראי'); const t = document.getElementById('sc_tech'); if(t) t.focus(); return; }
   if(id){ saveCallEdit(id, f); return; }
   // קריאה חדשה: מסך אישור לפני שהיא עוברת לאפליקציית השטח
   window.__scDraft = f;
@@ -4288,6 +4320,7 @@ function confirmNewCall(){
     id: 'hc' + Date.now().toString(36) + Math.random().toString(36).slice(2,7),
     customer: f.customer, desc: f.desc, phone: f.phone, technician: f.technician, crew: f.crew,
     urgency: f.urgency, status: f.technician ? 'שובצה' : 'חדשה', notes: f.notes, schedDate: f.schedDate,
+    assignedBy: f.technician ? by : '', assignedAt: f.technician ? todayStr() : '',
     equip: f.equip, equipBy: f.equip.length ? by : '', equipAt: f.equip.length ? todayStr() : '',
     created: todayStr(), createdTime: scNowTime(), createdBy: by, updatedBy: by, updatedAt: todayStr(), source: 'hub',
   };
@@ -4307,11 +4340,11 @@ function saveCallEdit(id, f){
     const idx = calls.findIndex(x=>x && x.id===id);
     if(idx===-1) return false;
     const c = { ...calls[idx] };
+    if((c.technician||'') !== f.technician){ c.assignedBy = f.technician ? by : ''; c.assignedAt = f.technician ? todayStr() : ''; }
     Object.assign(c, { customer:f.customer, desc:f.desc, notes:f.notes, phone:f.phone, urgency:f.urgency, schedDate:f.schedDate, technician:f.technician, crew:f.crew });
     const eqNew = eqMergeGot(f.equip, c.equip);
     if(JSON.stringify(eqNew)!==JSON.stringify(eqList(c))){ c.equip = eqNew; c.equipBy = by; c.equipAt = todayStr(); }
-    let st = f.status || c.status || 'חדשה';
-    if(st==='חדשה' && f.technician) st = 'שובצה'; // שובץ טכנאי → הקריאה כבר לא "חדשה"
+    const st = scStatusFix(f.status || c.status || 'חדשה', f.technician);
     c.status = st;
     if(st==='נסגרה'){ if(!c.closedBy){ c.closedBy = by; c.closedAt = todayStr(); c.closedTime = scNowTime(); } }
     else { c.closedBy = ''; c.closedAt = ''; }
@@ -4320,13 +4353,14 @@ function saveCallEdit(id, f){
     return true;
   }).then(ok=>{
     closeModal();
-    showToast(ok ? 'הקריאה עודכנה באפליקציית השטח ✓' : 'הקריאה כבר לא קיימת באפליקציית השטח');
+    showToast(ok ? (f.technician && f.status!=='נסגרה' ? `הקריאה עודכנה ומופיעה אצל ${f.technician}` : 'הקריאה עודכנה באפליקציית השטח') : 'הקריאה כבר לא קיימת באפליקציית השטח');
   }).catch(e=>{
     console.error('service call update failed', e);
     if(btn){ btn.disabled = false; btn.textContent = 'שמירה ועדכון באפליקציה'; }
     showToast(e && e.code==='permission-denied' ? 'למשתמש המחובר לאפליקציית השטח אין הרשאת כתיבה' : 'העדכון נכשל - נסו שוב');
   });
 }
+function scStatusClass(st){ return { 'חדשה':'b-todo', 'שובצה':'b-assigned', 'בטיפול':'b-doing', 'המשך טיפול':'b-doing', 'נסגרה':'b-done' }[st] || 'b-plain'; }
 function renderCallsView(){
   if(!window.__vasapp || !vasAppReadyUser){
     return `<div class="empty">קריאות השירות מנוהלות מול אפליקציית השטח, וצריך להתחבר אליה פעם אחת מהמחשב הזה.<br><br>
@@ -4339,6 +4373,7 @@ function renderCallsView(){
   const groups = {
     open: open,
     unassigned: open.filter(c=>!c.technician),
+    assigned: open.filter(c=>!!c.technician),
     unscheduled: open.filter(c=>!c.schedDate),
     today: open.filter(c=>c.schedDate && c.schedDate<=today),
     closed: all.filter(c=>!scOpen(c)),
@@ -4352,7 +4387,7 @@ function renderCallsView(){
   const chip = (k,label)=>`<div class="chip ${scFilter===k?'active':''}" onclick="scFilter='${k}';render()">${label} · ${groups[k].length}</div>`;
   let html = `<div class="filterbar">
       <button class="btn btn-sm btn-primary" onclick="openCallDialog()">+ קריאת שירות חדשה</button>
-      ${chip('open','פתוחות')}${chip('unassigned','לא שובצו')}${chip('unscheduled','בלי תאריך')}${chip('today','להיום / באיחור')}${chip('closed','סגורות')}
+      ${chip('open','פתוחות')}${chip('unassigned','לא שובצו')}${chip('assigned','שובצו')}${chip('unscheduled','בלי תאריך')}${chip('today','להיום / באיחור')}${chip('closed','סגורות')}
       <input type="text" class="sc-search" style="margin-inline-start:auto" placeholder="חיפוש לקוח, תקלה, טכנאי…" value="${escapeAttr(scSearch)}" onchange="scSearch=this.value;render()">
     </div>`;
   if(!list.length) return html + emptyState('אין קריאות בסינון הזה', 'אפשר לפתוח קריאה חדשה מהכפתור למעלה.');
@@ -4366,8 +4401,8 @@ function renderCallsView(){
       <td><b>${escapeHtml(c.customer||'—')}</b>${c.phone?`<br><span class="muted ltr">${escapeHtml(c.phone)}</span>`:''}</td>
       <td>${escapeHtml(truncate(String(c.desc||''), 110))}${c.notes?`<br><span class="muted" style="font-size:12px">${escapeHtml(truncate(String(c.notes), 90))}</span>`:''}${eqList(c).length?`<br><span class="muted" style="font-size:12px">ציוד: ${escapeHtml(eqSummaryText(eqList(c)))}</span>`:''}</td>
       <td><span class="sc-urg ${ucls}">${escapeHtml(c.urgency||'רגיל')}</span></td>
-      <td><span class="badge b-plain">${escapeHtml(c.status||'')}</span></td>
-      <td>${scCrewText(c) ? escapeHtml(scCrewText(c)) : '<span class="wl-miss">לא שובץ</span>'}</td>
+      <td><span class="badge ${scStatusClass(c.status)}">${escapeHtml(c.status||'')}</span></td>
+      <td>${scCrewText(c) ? escapeHtml(scCrewText(c)) : '<span class="wl-miss">לא שובץ</span>'}${c.technician && c.assignedBy?`<br><span class="muted" style="font-size:12px">שיבץ/ה ${escapeHtml(c.assignedBy)}${c.assignedAt?' · '+escapeHtml(wlogShortDate(c.assignedAt)):''}</span>`:''}</td>
       <td class="wlref-cell">${c.schedDate ? `${escapeHtml(wlogShortDate(c.schedDate))}${late?' <span class="badge b-late">באיחור</span>':''}` : '<span class="muted">לא נקבע</span>'}</td>
       <td class="wlref-cell">${c.created?escapeHtml(wlogShortDate(String(c.created).slice(0,10))):'—'}${c.createdBy?`<br><span class="muted" style="font-size:12px">${escapeHtml(c.createdBy)}</span>`:''}</td>
       <td class="ns-cell"><button type="button" class="btn btn-sm" onclick="event.stopPropagation(); openCallDialog('${escapeAttr(c.id)}')">עריכה / שיבוץ</button></td>
@@ -5507,26 +5542,26 @@ function noteTeamDoneItems(){
   });
 }
 function noteTeamNewItems(){
-  const mgr = state.currentUserRole==='manager';
-  if(!mgr && state.currentUserRole!=='office') return;
+  const mgr = state.currentUserRole==='manager', fld = isFieldRole();
+  if(!mgr && !fld && state.currentUserRole!=='office') return;
   // משרד: התראה רק על פניות מהשטח שהגיעו אליו. מנהל: על כל משימה / תזכורת חדשה מהצוות
-  const rows = (state.items||[]).filter(it=> TEAM_NEW_TYPES.includes(it.type) && (mgr || (it.openedBy && it.assignee===state.currentUser)));
+  const rows = (state.items||[]).filter(it=> TEAM_NEW_TYPES.includes(it.type) && (mgr || fld || (it.openedBy && it.assignee===state.currentUser)));
   if(mgr) noteTeamDoneItems();
   if(!teamNewSeenIds){ teamNewSeenIds = new Set(rows.map(i=>i.id)); return; }
   const me = state.currentUser || '';
   const fresh = rows.filter(it=> !teamNewSeenIds.has(it.id));
   fresh.forEach(it=> teamNewSeenIds.add(it.id));
-  const recent = fresh.filter(it=>{ const by = itemCreator(it); return by && by!==me && by!=='מערכת' && (Date.now()-itemCreatedMs(it)) < 10*60*1000; });
+  const recent = fresh.filter(it=>{ const by = itemCreator(it); return by && by!==me && by!=='מערכת' && (fld || Date.now()-itemCreatedMs(it)) < 10*60*1000; });
   if(!recent.length) return;
   const first = recent[0];
   const label = it=> TYPE_LABEL[it.type] || 'משימה';
-  showToast(recent.length===1 ? `🆕 ${itemCreator(first)} פתח/ה ${label(first)}: ${first.title}` : `🆕 ${recent.length} משימות/תזכורות חדשות מהצוות`);
+  showToast(fld ? (recent.length===1 ? `${label(first)} שובצה אליך: ${first.title}` : `${recent.length} משימות שובצו אליך`) : recent.length===1 ? `🆕 ${itemCreator(first)} פתח/ה ${label(first)}: ${first.title}` : `🆕 ${recent.length} משימות/תזכורות חדשות מהצוות`);
   if(document.hidden) bumpTitleBadge(recent.length);
   if(!browserNotifActive()) return;
   recent.slice(0,3).forEach(it=>{
     try{
       const who = it.assignee ? ` · אחראי/ת: ${it.assignee}` : '';
-      const n = new window.Notification(`🆕 ${label(it)} חדשה - ${itemCreator(it)}`, { body: `${it.title}${who}`, tag: 'hub-new-'+it.id, lang:'he', dir:'rtl' });
+      const n = new window.Notification(fld ? `${label(it)} שובצה אליך` : `🆕 ${label(it)} חדשה - ${itemCreator(it)}`, { body: `${it.title}${who}`, tag: 'hub-new-'+it.id, lang:'he', dir:'rtl' });
       n.onclick = ()=>{ try{ window.focus(); }catch(e){} try{ n.close(); }catch(e){} };
     }catch(e){ console.error('notification failed', e); }
   });
@@ -5882,7 +5917,7 @@ function cardHtml(it){
   if(hasAttachment(it)) meta.push('<span></span>');
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
-  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); }
+  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); const ac = assignedChipHtml(it); if(ac) chips.push(ac); }
   { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(rolled) chips.push(rolledChipHtml(it));
@@ -5907,12 +5942,12 @@ function compactCardHtml(it){
   const late = isLateByDue(it);
   const chips = [];
   const pc = priorityChipHtml(it); if(pc) chips.push(pc);
-  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); }
+  { const fc = fieldReqChipHtml(it); if(fc) chips.push(fc); const ac = assignedChipHtml(it); if(ac) chips.push(ac); }
   { const wc = waitChipHtml(it); if(wc) chips.push(wc); }
   if(nudgeActive(it)) chips.push(nudgeBadgeHtml(it));
   if(late) chips.push(`<span class="badge b-late">באיחור ${daysLateText(it)}</span>`);
   else if((it.rolloverCount||0)>=3) chips.push(rolledChipHtml(it));
-  if(it.assignee!==me) chips.push(`<span class="badge b-plain">${escapeHtml(it.assignee||'לא משויך')}</span>`);
+  if(it.assignee!==me && !assignedChipHtml(it)) chips.push(`<span class="badge b-plain">${escapeHtml(it.assignee||'לא משויך')}</span>`);
   if(it.source==='vasapp') chips.push('<span class="badge b-plain vasbill-chip">מאפליקציית השטח</span>');
   if(it.dueDate && !late) chips.push(`<span class="badge b-plain">יעד ${heDate(it.dueDate)}</span>`);
   const open = isOpenStatus(it);
@@ -6120,7 +6155,7 @@ function invoiceRowsTableHtml(items){
   items.forEach(it=>{
     html += `<tr class="rowlink" data-id="${escapeAttr(it.id)}" onclick="openDetail('${it.id}')">
       ${showLog?`<td class="wlref-cell">${vasBillLogChipsHtml(it,'<br>')||'<span class="muted">—</span>'}</td><td class="wlref-cell">${it.vasClosedAt?escapeHtml(wlogShortDate(String(it.vasClosedAt).slice(0,10))):'—'}</td>`:''}
-      <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)}</td>
+      <td>${escapeHtml(it.title)} ${priorityChipHtml(it)} ${nudgeBadgeHtml(it)} ${vasBillChipHtml(it)} ${fieldReqChipHtml(it)} ${assignedChipHtml(it)}</td>
       <td>${escapeHtml(it.client||'—')}</td>
       <td class="amount">${it.amount?'₪'+Number(it.amount).toLocaleString():'—'}</td>
       <td><span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span></td>
@@ -8560,7 +8595,7 @@ function detailHtml(it){
       <span class="badge ${TYPE_BADGE_CLASS[it.type]}">${typeLabelHtml(it.type)}</span>
       <span class="badge ${statusBadgeClass(it.status)}">${statusLabel(it,it.status)}</span>
       ${priorityChipHtml(it)}
-      ${fieldReqChipHtml(it)}
+      ${fieldReqChipHtml(it)} ${assignedChipHtml(it)}
       ${it.rolloverCount>0?`<span class="overdue-flag">נדחה ${it.rolloverCount} ימים${it.createdDate?` - מקור: ${heDate(it.createdDate)}`:''}</span>`:''}
       ${isLateByDue(it)?`<span class="badge b-late">באיחור ${daysLateText(it)} מתאריך היעד</span>`:''}
     </div>
@@ -8734,6 +8769,7 @@ async function saveDetail(id, opts){
     }
   }
   if(changes.length) addLog(it, changes.join('; '));
+  if((it.assignee||'')!==nudgeBefore.assignee) syncAssigneeToVasApp(it);
   // urgency raised / due date earlier / new assignee, by someone other than the assignee -> automatic nudge
   const autoReasons = autoNudgeReasons(it, nudgeBefore);
   if(autoReasons.length) applyNudge(it, autoReasons.join(' · '), { auto:true });
