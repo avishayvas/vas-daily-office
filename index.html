@@ -9794,13 +9794,23 @@ async function chatSend(){
   };
   if(chatPendingRef){ msg.itemId = chatPendingRef.id; msg.itemTitle = String(chatPendingRef.title||'').slice(0,200); msg.onItem = true; }
   const btn = document.getElementById('chatSendBtn'); if(btn) btn.disabled = true;
+  // Clear before writing: the local snapshot re-renders the thread before setDoc resolves
+  // and would otherwise copy the sent text back into the new input as a draft.
+  const sentRef = chatPendingRef;
+  ta.value = ''; chatPendingRef = null;
   try{
     await setDoc(doc(collection(db, CHAT_COLL)), msg);
-    ta.value = ''; chatPendingRef = null;
-    chatRenderThread(true);
+    if(chatConv===to) chatRenderThread(true);
     const t2 = document.getElementById('chatInput'); if(t2) t2.focus();
   }catch(e){
     console.error('chat send failed', e);
+    // give the text back so nothing is lost, keeping anything typed meanwhile
+    if(chatConv===to){
+      if(!chatPendingRef) chatPendingRef = sentRef;
+      const t3 = document.getElementById('chatInput');
+      if(t3) t3.value = t3.value ? text + '\n' + t3.value : text;
+      chatRenderThread(true);
+    }
     showToast(e && e.code==='permission-denied' ? 'אין הרשאה לשלוח - ההודעות עדיין לא הופעלו בשרת' : 'ההודעה לא נשלחה, יש לנסות שוב');
   }finally{
     const b2 = document.getElementById('chatSendBtn'); if(b2) b2.disabled = false;
