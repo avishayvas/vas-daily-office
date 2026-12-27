@@ -3513,22 +3513,36 @@ function schedCompute(server){
   const workers = JSON.parse(JSON.stringify(server.workers||[]));
   const flat = new Map();
   Object.entries(jobs).forEach(([dk,arr])=>(arr||[]).forEach(j=>{ if(j && j.linkKey){ (flat.get(j.linkKey) || flat.set(j.linkKey,[]).get(j.linkKey)).push({dk,j}); } }));
+  /* hidden[linkKey][workerId] = שורה שנמחקה ביד בלו"ז: לא מוחזרת, עד שמשנים תאריך לקריאה או משבצים מחדש */
+  const hidden = JSON.parse(JSON.stringify(server.hidden||{}));
   const back = [];
   const removeJob = (dk,id)=>{ jobs[dk] = (jobs[dk]||[]).filter(x=>x.id!==id); if(!jobs[dk].length) delete jobs[dk]; };
   const putJob = (dk,j)=>{ (jobs[dk] = jobs[dk]||[]).push(j); };
   const seenKeys = [];
   schedSources().forEach(src=>{
-    const ex = flat.get(src.key) || [];
+    let ex = flat.get(src.key) || [];
     if(src.done || src.people.length) seenKeys.push(src.key);
     if(src.done){
       ex.forEach(({j})=>{ if(j.status!=='done'){ j.status='done'; } j.callStatus = src.statusText; });
+      delete hidden[src.key];
       return;
     }
-    if(!src.people.length){ ex.forEach(({dk,j})=>removeJob(dk,j.id)); return; } // שיבוץ בוטל
+    if(!src.people.length){ delete hidden[src.key]; ex.forEach(({dk,j})=>removeJob(dk,j.id)); return; } // שיבוץ בוטל
     // תאריך רצוי: המתוכנן; עבודה פתוחה שהתאריך שלה עבר (או בלי תאריך) - מופיעה היום, עד שנסגרת
     const pend = schedBackPending[src.key];
     if(pend){ if(pend.date===src.date || Date.now()-pend.at>120000) delete schedBackPending[src.key]; else src.date = pend.date; }
     const want = src.date && src.date>=today ? src.date : today;
+    /* שורה שסומנה "בוטל" בלו"ז נשארת מבוטלת ובמקומה, עד שנקבע לקריאה תאריך חדש */
+    const shifted = ex.find(e=>e.j.status!=='cancel' && e.dk!==(e.j.syncDate||e.dk));
+    const held = new Set();
+    ex.forEach(e=>{
+      if(e.j.status!=='cancel'){ delete e.j.cancelSrc; return; }
+      if(e.j.cancelSrc===undefined || shifted) e.j.cancelSrc = shifted ? shifted.dk : src.date;
+      if(e.j.cancelSrc===src.date || shifted){ held.add(e.j.workerId); e.j.syncDate = e.dk; e.j.callStatus = src.statusText; }
+      else { delete e.j.cancelSrc; e.j.status = 'planned'; }
+    });
+    const heldRows = ex.filter(e=>held.has(e.j.workerId) && e.j.status==='cancel');
+    ex = ex.filter(e=>!heldRows.includes(e));
     let target;
     if(ex.length){
       const moved = ex.find(e=>e.dk!==(e.j.syncDate||e.dk));
@@ -3537,6 +3551,12 @@ function schedCompute(server){
       else if(want!==sync) target = want;                                                          // שונה באפליקציה / במשרד, או התגלגל להיום
       else target = sync;
     } else target = want;
+    const hid = hidden[src.key] || {};
+    const movedInSched = ex.some(e=>e.dk!==(e.j.syncDate||e.dk));
+    Object.keys(hid).forEach(wid=>{
+      if(hid[wid].src===undefined || movedInSched) hid[wid].src = movedInSched ? target : src.date;
+      else if(hid[wid].src!==src.date) delete hid[wid];      // נקבע תאריך חדש
+    });
     const wantIds = new Set();
     src.people.forEach(name=>{
       let w = schFindWorker(workers, name);
@@ -3554,13 +3574,15 @@ function schedCompute(server){
         if(have.dk!==target){ removeJob(have.dk, j.id); putJob(target, j); }
         j.syncDate = target; j.callStatus = src.statusText;
         if(j.status==='done' || j.status==='cancel' || (src.active && j.status==='planned')) j.status = status;
-      } else {
+      } else if(!hid[w.id] && !held.has(w.id)) {
         putJob(target, { id: jid, site: src.site, type: src.type, location:'', start:'', end:'', notes: src.notes,
           status, workerId: w.id, linkKey: src.key, syncDate: target, callStatus: src.statusText,
           callId: src.kind==='call' ? src.ref.id : '' });
       }
     });
     ex.forEach(({dk,j})=>{ if(!wantIds.has(j.workerId)) removeJob(dk, j.id); });     // עובד שהוחלף
+    Object.keys(hid).forEach(wid=>{ if(!wantIds.has(wid)) delete hid[wid]; });       // הוסר מהקריאה: שיבוץ חוזר יציג אותו שוב
+    if(hidden[src.key] && !Object.keys(hid).length) delete hidden[src.key];
   });
   // שורות מקושרות שהמקור שלהן כבר לא קיים / לא משובץ (נמחק, הוסר עובד, משימת משרד שנשלחה לאפליקציה) - יורדות מהלו"ז.
   // שורה שכבר הושלמה נשארת כהיסטוריה.
@@ -3569,13 +3591,15 @@ function schedCompute(server){
   const punchOk = ((pun.calls||[]).length + (pun.tasks||[]).length) > 0, hubOk = state.items.length > 0;
   flat.forEach((arr, key)=>{ if(live.has(key)) return;
     const kind = key.split(':')[0]; if(kind==='hub' ? !hubOk : !punchOk) return;   // נתונים עוד לא נטענו - לא מוחקים
-    arr.forEach(({dk,j})=>{ if(j.status!=='done') removeJob(dk, j.id); }); });
-  return { sched: { ...server, jobs, workers }, back };
+    arr.forEach(({dk,j})=>{ if(j.status!=='done' && dk>=today) removeJob(dk, j.id); }); });   // ימים שעברו הם היסטוריה - לא נמחקים
+  Object.keys(hidden).forEach(key=>{ if(live.has(key)) return;
+    if(key.startsWith('hub:') ? hubOk : punchOk) delete hidden[key]; });
+  return { sched: { ...server, jobs, workers, hidden }, back };
 }
 async function schedReconcile(){
   if(schedBusy || !schedData || !vasBillData || !isOfficeRole() || !vasBillCanWrite() || dailyAlertPending) return;
   const pre = schedCompute(schedData);
-  const changed = JSON.stringify(pre.sched.jobs)!==JSON.stringify(schedData.jobs||{}) || (pre.sched.workers||[]).length!==(schedData.workers||[]).length;
+  const changed = JSON.stringify(pre.sched.jobs)!==JSON.stringify(schedData.jobs||{}) || JSON.stringify(pre.sched.hidden)!==JSON.stringify(schedData.hidden||{}) || (pre.sched.workers||[]).length!==(schedData.workers||[]).length;
   if(!changed && !pre.back.length) return;
   schedBusy = true;
   try{
