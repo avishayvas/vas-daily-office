@@ -3449,6 +3449,7 @@ function wlogBillUndo(logId){
    כל שורה מקושרת נושאת linkKey (call:<id> / task:<id> / hub:<id>) ו-syncDate (התאריך שסונכרן לאחרונה),
    וכך יודעים מי שינה מה. הכתיבה בטרנזקציה, ושני מסכים פתוחים לא יוצרים כפילויות (מזהה שורה קבוע). */
 const schedBackPending = {};
+let schedLastHidden = {}, schedPurgeAt = 0;
 let schedData = null, schedUnsub = null, schedTimer = null, schedBusy = false, schedErr = '';
 function startSchedSync(){
   if(schedUnsub || !window.__vasapp || !vasAppReadyUser || !isOfficeRole()) return;
@@ -3456,6 +3457,7 @@ function startSchedSync(){
     const { db, doc, onSnapshot } = window.__vasapp;
     schedUnsub = onSnapshot(doc(db, 'vas', 'schedule'), snap=>{
       schedData = snap.exists() ? (snap.data()||{}) : { jobs:{}, workers:[] };
+      if(schedData.hidden!==undefined) schedLastHidden = schedData.hidden || {};
       schedErr = '';
       schedReconcileSoon();
       if(currentView==='week') render();
@@ -3463,6 +3465,16 @@ function startSchedSync(){
   }catch(e){ schedErr = 'error'; console.error(e); }
 }
 function stopSchedSync(){ if(schedUnsub){ try{ schedUnsub(); }catch(e){} schedUnsub = null; } schedData = null; }
+/* שורה שנמחקה ביד רשומה ב-hidden ולא מוצגת, גם אם מסך ישן של מרכז המשימות החזיר אותה למסמך */
+function stripHidden(J, hidden){
+  const out = {};
+  Object.entries(J||{}).forEach(([dk,arr])=>{
+    const keep = (arr||[]).filter(j=>!(j && j.linkKey && j.status!=='done' && hidden && hidden[j.linkKey] && hidden[j.linkKey][j.workerId]));
+    if(keep.length) out[dk] = keep;
+  });
+  return out;
+}
+function schedVisibleJobs(){ return stripHidden((schedData||{}).jobs, schedLastHidden); }
 function schedReconcileSoon(){ clearTimeout(schedTimer); schedTimer = setTimeout(schedReconcile, 1500); }
 const SCH_CALL_DONE = s=>s==='נסגרה';
 const SCH_TASK_DONE = s=>s==='בוצע' || s==='אושר';
@@ -3507,14 +3519,14 @@ function schedSources(){
   return out;
 }
 /* מחשב את הלו"ז החדש מתוך המצב בשרת. מחזיר { sched, back } - back = עדכוני תאריך חזרה למקורות */
-function schedCompute(server){
+function schedCompute(server, purge){
   const today = todayStr();
   const jobs = JSON.parse(JSON.stringify(server.jobs||{}));
   const workers = JSON.parse(JSON.stringify(server.workers||[]));
   const flat = new Map();
   Object.entries(jobs).forEach(([dk,arr])=>(arr||[]).forEach(j=>{ if(j && j.linkKey){ (flat.get(j.linkKey) || flat.set(j.linkKey,[]).get(j.linkKey)).push({dk,j}); } }));
   /* hidden[linkKey][workerId] = שורה שנמחקה ביד בלו"ז: לא מוחזרת, עד שמשנים תאריך לקריאה או משבצים מחדש */
-  const hidden = JSON.parse(JSON.stringify(server.hidden||{}));
+  const hidden = JSON.parse(JSON.stringify((server.hidden===undefined ? schedLastHidden : server.hidden)||{}));
   const back = [];
   const removeJob = (dk,id)=>{ jobs[dk] = (jobs[dk]||[]).filter(x=>x.id!==id); if(!jobs[dk].length) delete jobs[dk]; };
   const putJob = (dk,j)=>{ (jobs[dk] = jobs[dk]||[]).push(j); };
@@ -3569,6 +3581,7 @@ function schedCompute(server){
       const jid = 'lnk_' + src.key.replace(/[^\w]/g,'_') + '_' + w.id;
       const have = ex.find(e=>e.j.workerId===w.id);
       const status = src.active ? 'active' : (have && have.j.status==='active' ? 'active' : 'planned');
+      if(have && purge && hid[w.id] && have.j.status!=='done'){ removeJob(have.dk, have.j.id); return; }   // מסך ישן החזיר שורה שנמחקה
       if(have){
         const j = have.j;
         if(have.dk!==target){ removeJob(have.dk, j.id); putJob(target, j); }
@@ -3598,10 +3611,12 @@ function schedCompute(server){
 }
 async function schedReconcile(){
   if(schedBusy || !schedData || !vasBillData || !isOfficeRole() || !vasBillCanWrite() || dailyAlertPending) return;
-  const pre = schedCompute(schedData);
+  /* ניקוי שורות שמסך ישן החזיר: לכל היותר פעם ב-10 דקות, כדי ששתי גרסאות לא יכתבו זו מול זו בלי סוף */
+  const purge = Date.now()-schedPurgeAt > 600000;
+  const pre = schedCompute(schedData, purge);
   const changed = JSON.stringify(pre.sched.jobs)!==JSON.stringify(schedData.jobs||{}) || JSON.stringify(pre.sched.hidden)!==JSON.stringify(schedData.hidden||{}) || (pre.sched.workers||[]).length!==(schedData.workers||[]).length;
   if(!changed && !pre.back.length) return;
-  schedBusy = true;
+  schedBusy = true; if(purge) schedPurgeAt = Date.now();
   try{
     const { db, doc, runTransaction } = window.__vasapp;
     const ref = doc(db, 'vas', 'schedule');
@@ -3610,7 +3625,7 @@ async function schedReconcile(){
       await runTransaction(db, async tx=>{
         const snap = await tx.get(ref);
         const srv = snap.exists() ? snap.data() : { jobs:{}, workers:[] };
-        const r = schedCompute(srv); back = r.back;
+        const r = schedCompute(srv, purge); back = r.back;
         tx.set(ref, { ...r.sched, updatedAt: new Date().toISOString(), version: srv.version || 3 });
       });
     } else back = pre.back;
@@ -3785,7 +3800,7 @@ window.vasWeekCheck = function(){
   const E = escapeHtml, today = todayStr();
   const d0 = new Date(today+'T12:00:00'); const sun = dateAddDays(today, 7 - d0.getDay());
   const days = [0,1,2,3,4].map(i=>dateAddDays(sun, i));
-  const S = schedData || { jobs:{}, workers:[] };
+  const S = schedData ? { ...schedData, jobs: schedVisibleJobs() } : { jobs:{}, workers:[] };
   const live = j=>j && j.status!=='cancel';
   const byWorker = (S.workers||[]).filter(w=>w.role!=='contractor').map(w=>({ name:w.name, n: days.map(d=>(S.jobs[d]||[]).filter(j=>live(j) && j.workerId===w.id).length) }));
   const idle = byWorker.filter(w=>w.n.every(x=>!x)).map(w=>w.name);
@@ -3881,7 +3896,7 @@ function hrsAbsences(from, to){
   // היעדרות שהמשרד רשם בלו"ז השבועי (מילואים / חופשה / מחלה)
   if(schedData && schedData.jobs){
     const ws = schedData.workers || [], ppl = hrsPeople();
-    Object.entries(schedData.jobs).forEach(([d, arr])=>{
+    Object.entries(schedVisibleJobs()).forEach(([d, arr])=>{
       if(d<from || d>to) return;
       (arr||[]).forEach(j=>{
         const txt = (j.site||'')+' '+(j.type||'');
